@@ -6,5 +6,6 @@
 node_modules/
 dist/
 src/data/flows.json
+src/data/market.json
 src/data/*.tmp
 *.xlsx

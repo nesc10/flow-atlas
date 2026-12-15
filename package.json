@@ -13,6 +13,7 @@
     "build:demo": "node scripts/build-demo.ts",
     "snapshot": "node scripts/snapshot.ts",
     "test": "node --test test/*.test.ts",
+    "members": "node scripts/members.ts",
     "refresh": "node scripts/refresh.ts"
   },
   "devDependencies": {

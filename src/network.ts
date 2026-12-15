@@ -3,7 +3,7 @@ import { codes, connection, type Link } from './economy.ts';
 import { groups, issuers, sectorOf, sectors, type Estimate } from './flows.ts';
 
 export interface Edge {a:string;b:string;record:Link}
-export const industries=groups.map(id=>({id,code:activities[id][0],cluster:sectorOf[id]}));
+export const industries=groups.map(id=>({id,code:activities[id]?.[0],cluster:sectorOf[id]}));
 
 // A product may span several equity groups. Do not replicate its national
 // purchases across every REIT, bank or software segment as separate links.
@@ -17,7 +17,7 @@ const representative:Record<string,string>={
   '31161A':'Packaged Foods & Meats','311224':'Agricultural Products & Services'
 };
 for(const code of codes){
-  const peers=groups.filter(g=>activities[g][0]===code);
+  const peers=groups.filter(g=>activities[g]?.[0]===code);
   if(peers.length===1 && !representative[code]) representative[code]=peers[0];
 }
 delete representative['2122A0']; // Multiple ores including iron, gold and silver.
@@ -27,14 +27,14 @@ export function rankedInputs(buyer:string){
 }
 // Keep the exact BEA record even when several industries use the same activity.
 export function neighbors(group:string){
-  const code=activities[group][0];
+  const code=activities[group]?.[0];
   const edges:Edge[]=[];
   if(!code)return edges;
   for(const upstream of [true,false]){
     const links:Edge[]=[];
     for(const [other,id] of Object.entries(representative)){
       const record=upstream?connection(other,code):connection(code,other);
-      if(!record||id===group)continue;
+      if(!record||id===group||!sectorOf[id])continue;
       links.push({a:upstream?id:group,b:upstream?group:id,record});
     }
     let count=0;

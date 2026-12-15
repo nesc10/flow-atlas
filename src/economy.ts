@@ -1,7 +1,7 @@
 import raw from './data/economy.json' with { type: 'json' };
 import market from './data/market.json' with { type: 'json' };
 
-export const { listings }=market;
+export const { listings, asOf, revision }=market;
 export const useURL='https://apps.bea.gov/industry/xls/io-annual/Use_SUT_Framework_2017_DET.xlsx';
 export const names: Record<string,string>=raw.names;
 export const output: Record<string,number>=raw.output;
