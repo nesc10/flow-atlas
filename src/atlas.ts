@@ -1,6 +1,7 @@
-import { listings, names, output, useURL } from './economy.ts';
-import { closeTime, estimate, funds, groups, net, holdingsURL, issuers, navURL, sectorOf, sectors, type Estimate, type Fund } from './flows.ts';
+import { asOf, revision, listings, names, output, useURL } from './economy.ts';
+import { estimate, funds, groups, net, holdingsURL, issuers, navURL, sectorOf, sectors, type Estimate, type Fund } from './flows.ts';
 import { industries, neighbors, rankedInputs, shortSector, sources, type Edge } from './network.ts';
+import { publishedEstimate, type Published } from './published.ts';
 import { scene } from './scene.ts';
 import { color, flowLabel, format, escape as esc } from './text.ts';
 
@@ -11,11 +12,11 @@ const menu=$('menu');
 const panel=$('panel');
 const detail=$('detail');
 const chart=scene(select,edge=>choose('',edge));
-let data:Fund[];
-let demo=false;
+let data:Fund[]=[];
+let published:Published|undefined;
 let archive=false;
 let state:Estimate;
-const observationTime=()=>demo?closeTime(data[0].date):Date.now();
+const calculate=(days:1|5)=>published?publishedEstimate(published,days):estimate(data,Date.now(),archive,days);
 let selected='';
 let supply=false;
 const value=(id:string)=>state.totals.get(id);
@@ -27,7 +28,7 @@ const row=(g:string)=>`<button class="row" data-group="${esc(g)}"><span>${esc(g)
 const ranked=(names:string[])=>names.slice().sort((a,b)=>(value(b)??0)-(value(a)??0));
 
 function apiLink(params:Record<string,string>,route='flows'){
-  if(demo||location.protocol==='file:')return '';
+  if(published||location.protocol==='file:')return '';
   const window=archive?'latest':state.days===5?'5d':'24h';
   const url='/api/v1/'+route+'?'+new URLSearchParams({...params,window});
   return link(url,'View JSON');
@@ -38,6 +39,14 @@ function select(id:string,action:string){
   if(action==='bucket'){
     const bin=sources(selected,state).find(b=>b.id===id)!;
     panel.hidden=false;chart.mark(id);panel.scrollTop=0;
+    if(published){
+      detail.innerHTML=`<h3>${state.days===5?'5 sessions':'Last close'} · ${shortDate()}</h3>
+        <h2>${esc(id)}</h2>${amount(bin.total)}
+        <p>Estimated ETF allocations in this direction, before offsetting flows.</p>
+        ${[...bin.amounts].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([name,flow])=>
+          `<div class="row"><span>${esc(name)}</span>${amount(flow)}</div>`).join('')}`;
+      return;
+    }
     const funds=state.included.filter(f=>bin.funds.has(f.ticker));
     const single=funds.length===1;
     detail.innerHTML=`<h3>${state.days===5?'5 trading sessions':'US close'} · ${shortDate()}</h3>
@@ -50,7 +59,7 @@ function select(id:string,action:string){
         return `<details ${single?'open':''}><summary>${f.ticker} ${amount(allocated)}</summary>
           <p>ETF net issuance ${amount(net(f,state.days))} · matched weight ${weight.toFixed(2)}%</p>
           ${historyTable(f)}
-          ${demo?'Simulated fund':link(navURL(f.ticker),'State Street NAV')+' · '+link(holdingsURL(f.ticker),'Holdings')}</details>`;
+          ${link(navURL(f.ticker),'State Street NAV')+' · '+link(holdingsURL(f.ticker),'Holdings')}</details>`;
       }).join('')}`;
     return;
   }
@@ -87,15 +96,17 @@ function choose(id='',edge?:Edge){
     const unchanged=entries.every(e=>e.fund.history.slice(0,state.days).every(d=>d.shares===e.fund.history[state.days].shares));
     detail.innerHTML=`${company?`<h3>${company.tickers.join(' / ')} · ${esc(company.group)}</h3>`:''}
       <h2>${esc(company?.name??id)}</h2><b class="amount ${color(value(id))}">${flowLabel(value(id))}</b>
-      <p>${entries.length?(demo?'Simulated ETF flow · ':state.days===5?'5-session ETF estimate · ':'ETF estimate · ')+shortDate():state.included.length?'No matched ETF holding for this selection.':'No eligible US close in the past 24 hours. Choose Last close to see the latest estimate.'}</p>
+      <p>${value(id)!==undefined?(state.days===5?'5-session ETF estimate · ':'ETF estimate · ')+shortDate():published||state.included.length?'No matched ETF holding for this selection.':'No eligible US close in the past 24 hours. Choose Last close to see the latest estimate.'}</p>
       ${apiLink(company?{ticker:company.tickers[0]}:group?{industry:id}:{sector:id})}
-      ${zero?`<p>${unchanged?'Matched ETF shares outstanding did not change.':'Positive and negative estimates cancel out.'} Trading can still occur.</p>`:''}
+      ${zero?`<p>${published?'Matched ETF allocations sum to zero.':unchanged?'Matched ETF shares outstanding did not change.':'Positive and negative estimates cancel out.'} Trading can still occur.</p>`:''}
       ${id==='Real Estate'?'<p>Equity real estate investment trusts (REITs) and real estate services, including offices, housing, data centers and warehouses.</p>':''}
       ${entries.length?`<details ${zero||company?'open':''}><summary>Fund contributions</summary>${entries.map(({fund:f,weight,flow})=>
-        `<div class="row">${demo?esc(f.ticker):link(navURL(f.ticker),f.ticker)} ${demo?weight.toFixed(3)+'%':link(holdingsURL(f.ticker),weight.toFixed(3)+'%')} ${amount(flow)}</div>
+        `<div class="row">${link(navURL(f.ticker),f.ticker)} ${link(holdingsURL(f.ticker),weight.toFixed(3)+'%')} ${amount(flow)}</div>
         <p class="calculation">${f.history[state.days].shares.toLocaleString('en-US')} → ${f.shares.toLocaleString('en-US')} shares</p>
         <p class="calculation">NAV $${f.history[state.days].nav.toFixed(4)} → $${f.nav.toFixed(4)}</p>`
       ).join('')}<p>Daily change in ETF shares × closing NAV × matched weight</p></details>`:''}
+      ${published&&state.directions?.[id]?.length?`<h3>ETF allocations</h3>${state.directions[id].map(flow=>
+        `<div class="row">${flow===0?'Unchanged':flow>0?'Inflow':'Outflow'}${amount(flow)}</div>`).join('')}`:''}
       ${group?.code?`<p>BEA 2017 proxy · ${esc(names[group.code])}</p>
         ${[true,false].map(up=>{
           const links=direct.filter(e=>up?e.b===id:e.a===id);
@@ -131,14 +142,14 @@ function show(id='',chain=false){
   $('chain').setAttribute('aria-pressed',String(supply));
   $('day').setAttribute('aria-pressed',String(!archive&&state.days===1));
   $('week').setAttribute('aria-pressed',String(state.days===5));
-  $('period').textContent=demo?'Simulated flows':archive?'Last close · '+shortDate():state.included.length?shortDate():'No close in 24h';
+  $('period').textContent=published?shortDate():archive?'Last close · '+shortDate():state.included.length?shortDate():'No close in 24h';
   $('source').textContent=supply?'BEA 2017 · Input / output':'ETF estimates · USD';
   $('toolbar').classList.toggle('focused',!!sector);
   chart.build(state,id,supply);
 }
 function setPeriod(days:1|5,last=false){
   archive=last;
-  state=estimate(data,observationTime(),archive,days);
+  state=calculate(days);
   show(selected,supply);
   if(report.open)method();
 }
@@ -185,27 +196,28 @@ function method(){
   const list=ranked(groups);
   const positives=list.filter(g=>value(g)!>0).slice(0,5);
   const negatives=list.filter(g=>value(g)!<0).reverse().slice(0,5);
-  const active=!!state.included.length;
+  const active=!!published||!!state.included.length;
   const current=supply?apiLink({industry:selected},'supply'):
     !selected?apiLink({level:'sector'}):sectorOf[selected]?apiLink({level:'company',industry:selected}):
     apiLink({level:'industry',sector:selected});
-  $('method').innerHTML=`<h2 id="report-title">${demo?'Demo · '+(state.days===5?'5 sessions':'1 session'):archive?'Last close':state.days===5?'5 sessions':'24h'} · ETF estimates</h2>
-    ${demo?`<p>All fund holdings, share changes and dollar flows are simulated for the example ending ${shortDate()}. The S&amp;P 500 classifications and 2017 BEA production links use published data.</p>
-      <p>${link('https://github.com/nesc10/flow-atlas#run-locally','Run locally with issuer data')}</p>`:
-      `<p>${active?shortDate()+' · US close · '+state.included.length+' ETFs':'No closing observation in the last 24 hours.'}</p>`}
+  const period=state.days===5?'5 sessions':published||archive?'Last close':'24h';
+  $('method').innerHTML=`<h2 id="report-title">${period} · ETF estimates</h2>
+    <p>${active?shortDate()+' · US close · '+(published?.count??state.included.length)+' ETFs':'No closing observation in the last 24 hours.'}</p>
+    ${published?`<p>Daily snapshot · 1D is the latest verified trading session. The map shows rounded estimates. ${link('https://github.com/nesc10/flow-atlas#run-locally','Run locally for fund details')}</p>`:''}
+    <p>SPY holdings checked · ${esc(asOf)} · ${issuers.length} companies · ${groups.length} sub-industries</p>
     <p>${link('design.html','Visual guide and data updates')}</p>
     ${current?`<p>${current} · ${link('/api/v1','API examples')}</p>`:''}
-    <p>Change in ETF shares outstanding × closing NAV × holding weight. ${demo?'':'The 24h window uses the US closing time. '}Stock returns and trading volume do not enter the calculation.</p>
+    <p>Change in ETF shares outstanding × closing NAV × holding weight. ${published?'':'The 24h window uses the US closing time. '}Stock returns and trading volume do not enter the calculation.</p>
     <p>5D sums five daily estimates with the latest matched holdings held fixed. The date above is the final close.</p>
     <p>These estimates cannot establish intraday trades or transfers between industries.</p>
     ${!active||archive?`<button id="archive">${archive?'Use rolling 24h':'Show last close · '+shortDate()}</button>`:''}
     ${active?`<h3 class="positive">Largest estimated inflows</h3>${positives.map(row).join('')||'None'}
       <h3 class="negative">Largest estimated outflows</h3>${negatives.map(row).join('')||'None'}`:''}
     <details><summary>Sources &amp; dates</summary>
-    <p>${link(useURL,'BEA use table, 2017')} · ${link('https://www.ici.org/faqs/faqs_etfs','ETF mechanics')} · ${link('https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid=1390039731', 'Classification')} · ${link('https://github.com/nesc10/flow-atlas/blob/main/docs/guide.md#data-attribution','Data credits')}</p>
-    ${demo?'<p>Demo funds use fixed fictional identifiers and weights.</p>':location.protocol==='file:'?'<p>This offline copy uses the bundled snapshot. Run the local server for updates.</p>':'<p>The server checks State Street files every 30 minutes starting 19 hours after the last saved close. It keeps the last complete set until all 27 funds agree.</p>'}
+    <p>${link(useURL,'BEA use table, 2017')} · ${link('https://www.ici.org/faqs/faqs_etfs','ETF mechanics')} · ${link('https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid='+revision, 'Classification')} · ${link('https://github.com/nesc10/flow-atlas/blob/main/docs/guide.md#data-attribution','Data credits')}</p>
+    ${published?`<p>GitHub Actions checks for new data daily. ${link('https://github.com/nesc10/flow-atlas/actions/workflows/pages.yml','Update history')}</p><p>${funds.map(t=>link(navURL(t),t)).join(' · ')}</p>`:location.protocol==='file:'?'<p>This offline copy uses the bundled snapshot. Run the local server for updates.</p>':'<p>The server checks State Street files every 30 minutes starting 19 hours after the last saved close. It keeps the last complete set until all 27 funds agree.</p>'}
     ${data.map(f=>`<details><summary>${f.ticker} ${amount(state.included.includes(f)?net(f,state.days):undefined)}</summary>${historyTable(f)}
-      ${demo?'':link(navURL(f.ticker),'NAV history')+' · '+link(holdingsURL(f.ticker),'Holdings '+f.held)}</details>`).join('')}</details>`;
+      ${link(navURL(f.ticker),'NAV history')+' · '+link(holdingsURL(f.ticker),'Holdings '+f.held)}</details>`).join('')}</details>`;
   if($('archive')) $('archive').onclick=()=>{
     setPeriod(1,!archive);
   };
@@ -288,17 +300,17 @@ document.addEventListener('pointerdown',e=>{
   if(!(e.target as Element).closest('#menu,#sectors,#home'))toggleMenu(false);
   if(!(e.target as Element).closest('#finder,#lookup')) $('finder').hidden=true;
 });
-export function start(snapshot:Fund[],mode:'demo'|'local'){
-  data=snapshot;
-  demo=mode==='demo';
-  if(demo){
-    document.title='Flow Atlas · Interactive demo';
-    $('period').classList.add('demo');
+export function start(snapshot:Fund[]|Published){
+  if(Array.isArray(snapshot))data=snapshot;
+  else{
+    published=snapshot;
     $('day').textContent='1D';
+    $('day').title='Latest verified US close';
+    $('period').classList.add('published');
   }
-  state=estimate(data,observationTime());
+  state=calculate(1);
   show();
-  if(!demo)void checkSession();
+  if(!published)void checkSession();
 }
 
 // Keep the offline build functional. A refreshed local file supersedes the bundled snapshot.

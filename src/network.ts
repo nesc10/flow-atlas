@@ -56,16 +56,20 @@ export const shortSector:Record<string,string>={
 export function sources(focus:string,state:Estimate){
   const ids=!focus?sectors:sectorOf[focus]?[focus]:groups.filter(g=>sectorOf[g]===focus);
   const bins=new Map<string,{id:string;funds:Set<string>;amounts:Map<string,number>;total:number}>();
-  for(const id of ids)for(const {fund,flow} of state.details.get(id)??[]){
-    const key=focus?fund.ticker:flow===0?'Unchanged':flow>0?'Inflow':'Outflow';
+  function add(id:string,flow:number,ticker?:string){
+    const key=focus&&ticker?ticker:flow===0?'Unchanged':flow>0?'Inflow':'Outflow';
     let bin=bins.get(key);
     if(!bin){
       bin={id:key,funds:new Set(),amounts:new Map(),total:0};
       bins.set(key,bin);
     }
-    bin.funds.add(fund.ticker);
+    if(ticker)bin.funds.add(ticker);
     bin.total+=flow;
     bin.amounts.set(id,(bin.amounts.get(id)??0)+flow);
+  }
+  for(const id of ids){
+    if(state.directions)for(const flow of state.directions[id])add(id,flow);
+    else for(const {fund,flow} of state.details.get(id)??[])add(id,flow,fund.ticker);
   }
   return [...bins.values()].sort((a,b)=>b.total-a.total);
 }

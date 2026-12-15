@@ -18,7 +18,7 @@ header,footer,#toolbar{position:relative;flex:none;padding:0 var(--pad)}
 header{height:66px;justify-content:space-between;z-index:6;background:#101925;border-bottom:1px solid var(--line);gap:22px}
 #brand{font-size:20px;font-weight:660;letter-spacing:-.75px;gap:9px;white-space:nowrap}
 #brand svg{color:#87c9ff}
-#period.demo{display:block;color:#edc488;font-size:12px;border:1px solid #604a30;background:#2c241b;padding:4px 9px;border-radius:6px}
+#period.published{display:block;color:var(--blue);font-size:12px;border:1px solid #2d4968;background:#142337;padding:4px 9px;border-radius:6px}
 .date-controls{margin-left:auto;gap:16px;color:var(--muted);white-space:nowrap;font-size:13px}
 .tabs{padding:3px;background:#090f18;border:1px solid #29384b;border-radius:9px;gap:2px}
 .tabs button{color:var(--muted);font-size:12px;white-space:nowrap;font-weight:580;padding:0 11px;height:26px;border-radius:6px}
@@ -214,8 +214,8 @@ th:first-child,td:first-child{text-align:left}
   #toolbar{height:48px;gap:6px}
   #home{font-size:14px}
   .date-controls{font-size:11px;gap:7px}
-  #period.demo{font-size:10.5px;padding:3px 5px}
-  .focused #period:not(.demo),.focused:has(#group:not([hidden])) #sector{display:none}
+  #period.published{font-size:10.5px;padding:3px 5px}
+  .focused #period:not(.published),.focused:has(#group:not([hidden])) #sector{display:none}
   nav{font-size:12px}
   #back{margin-right:2px}
   #sector:before,#group:before{margin:0 4px}

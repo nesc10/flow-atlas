@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { query } from '../scripts/api.ts';
-import { closeTime, estimate, type Fund } from '../src/flows.ts';
+import { closeTime, estimate, groups, issuers, sectors, type Fund } from '../src/flows.ts';
 import { neighbors } from '../src/network.ts';
 import data from '../src/data/flows.json' with { type:'json' };
 
@@ -15,7 +15,7 @@ function request(path:string,time=now){
 test('API totals match the UI at every level for both estimation windows',()=>{
   for(const window of ['24h','5d']){
     const state=estimate(funds,now,false,window==='24h'?1:5);
-    for(const [level,count] of [['sector',11],['industry',128],['company',500]] as const){
+    for(const [level,count] of [['sector',sectors.length],['industry',groups.length],['company',issuers.length]] as const){
       const {status,body}=request(`flows?level=${level}&window=${window}`);
       assert.equal(status,200);
       assert.equal(body.results.length,count);

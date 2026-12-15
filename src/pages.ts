@@ -1,4 +1,5 @@
 import { start } from './atlas.ts';
-import { demoFunds } from './demo.ts';
+import type { Published } from './published.ts';
 
-start(demoFunds,'demo');
+declare const SNAPSHOT:Published;
+start(SNAPSHOT);

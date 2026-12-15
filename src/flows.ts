@@ -65,4 +65,4 @@ export function estimate(data:Fund[],now:number,archive=false,days:1|5=1){
   }
   return {session,included,totals,details,days};
 }
-export type Estimate=ReturnType<typeof estimate>;
+export type Estimate=ReturnType<typeof estimate> & {directions?:Record<string,number[]>};

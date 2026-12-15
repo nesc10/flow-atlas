@@ -1,44 +1,48 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { demoFunds } from '../src/demo.ts';
-import { closeTime, estimate, groups, issuers, net, sectors } from '../src/flows.ts';
+import data from '../src/data/flows.json' with {type:'json'};
+import { closeTime, estimate, groups, issuers, sectors, type Fund } from '../src/flows.ts';
+import { publishedEstimate, summarize } from '../src/published.ts';
+import { sources } from '../src/network.ts';
 import { color, flowLabel } from '../src/text.ts';
 
-test('Both demo periods work without a local snapshot or the current date',()=>{
-  const at=closeTime(demoFunds[0].date);
-  const ids=[...sectors,...groups,...issuers.map(c=>c.cik)];
-  for(const fund of demoFunds){
-    assert.match(fund.ticker,/^D\d\d$/);
-    assert.equal(fund.history.length,6);
-    const sum=Object.values(fund.weights).reduce<number>((total,w)=>total+(w??0),0);
-    assert(Math.abs(sum-100)<1e-8);
-  }
+const funds=data as Fund[];
+const at=closeTime(funds[0].date);
+const snapshot=summarize(funds);
+
+test('Pages publishes both windows from verified estimates and no raw fund records',()=>{
+  assert.equal(snapshot.session,funds[0].date);
+  assert.equal(snapshot.count,funds.length);
+  assert.doesNotMatch(JSON.stringify(snapshot),/"(history|shares|nav|previous|weights|ticker|held|fund|prior)":/);
   for(const days of [1,5] as const){
-    const state=estimate(demoFunds,at,false,days);
-    assert.equal(state.included.length,demoFunds.length);
-    assert(ids.every(id=>Number.isFinite(state.totals.get(id))));
-    const total=sectors.reduce((sum,id)=>sum+state.totals.get(id)!,0);
-    const issued=demoFunds.reduce((sum,f)=>sum+net(f,days),0);
-    assert(Math.abs(total-issued)<1e-4);
+    const local=estimate(funds,at,true,days);
+    const page=publishedEstimate(snapshot,days);
+    assert.equal(page.totals.size,local.totals.size);
+    assert.equal(page.details.size,0);
+    for(const id of [...sectors,...groups,...issuers.map(i=>i.cik)]){
+      assert.equal(page.totals.get(id),Number(local.totals.get(id)!.toPrecision(4)),id);
+    }
+    for(const id of [...sectors,...groups]){
+      const sums=new Map<number,number>();
+      for(const {flow} of local.details.get(id)!){
+        const sign=Math.sign(flow);
+        sums.set(sign,(sums.get(sign)??0)+flow);
+      }
+      const bins=sources(groups.includes(id)?id:'',page);
+      const visible=bins.flatMap(b=>b.amounts.has(id)?[b.amounts.get(id)!]:[]);
+      assert.deepEqual(visible,[...sums.values()].map(n=>Number(n.toPrecision(4))).sort((a,b)=>b-a));
+    }
   }
-  const day=estimate(demoFunds,at);
-  assert(day.totals.get('Steel')!>0);
-  assert(day.totals.get('Copper')!<0);
-  assert.equal(day.totals.get('Real Estate'),0);
-  assert.notEqual(day.totals.get('Steel'),estimate(demoFunds,at,false,5).totals.get('Steel'));
 });
 
-test('Real Estate labels distinguish a real zero, an outflow and missing coverage',()=>{
-  const at=closeTime(demoFunds[0].date);
-  const amount=(data:typeof demoFunds,now:number,days:1|5=1)=>estimate(data,now,false,days).totals.get('Real Estate');
-  const day=amount(demoFunds,at);
-  assert.equal(color(day),'flat');
-  assert.equal(flowLabel(day),'$0 · Unchanged');
-  const week=amount(demoFunds,at,5);
-  assert.equal(color(week),'negative');
-  assert.equal(flowLabel(week),'−$114M');
-  for(const missing of [amount(demoFunds,at+86400000),amount(demoFunds.filter(f=>f.ticker!=='D07'),at)]){
-    assert.equal(color(missing),'missing');
-    assert.equal(flowLabel(missing),'No data');
-  }
+test('Published zero issuance cannot be mistaken for absent holdings',()=>{
+  const fund=funds.find(f=>f.ticker==='XLRE')!;
+  const zero=publishedEstimate(summarize([{...fund,previous:fund.shares}]),1);
+  const flat=zero.totals.get('Real Estate');
+  assert.equal(color(flat),'flat');
+  assert.equal(flowLabel(flat),'$0 · Unchanged');
+  assert.equal(sources('Real Estate',zero)[0].id,'Unchanged');
+  const missing=publishedEstimate(summarize([{...fund,weights:{}}]),1).totals.get('Real Estate');
+  assert.equal(color(missing),'missing');
+  assert.equal(flowLabel(missing),'No data');
 });

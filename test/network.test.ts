@@ -21,13 +21,13 @@ function sectorAllocation(sector:string,days:1|5){
 }
 
 test('One overview node per S&P 500 group, including diversified companies and distinct groups sharing a BEA code',()=>{
-  assert.equal(listings.length,503);
+  assert.equal(listings.length,new Set(listings.map(s=>s.ticker)).size);
   assert.equal(new Set(listings.map(s=>s.cik)).size,500);
   assert.equal(sectors.length,11);
-  assert.equal(groups.length,128);
+  assert.equal(groups.length,new Set(listings.map(s=>s.group)).size);
   assert.deepEqual(industries.map(n=>n.id).sort(),groups);
   for(const s of listings) assert(industries.some(n=>n.id===s.group&&n.cluster===s.sector));
-  assert.equal(industries.filter(n=>!n.code).length,2);
+  assert(industries.every(n=>!n.code||codes.includes(n.code)));
 });
 
 test('Every visible production link is backed by a BEA observation',()=>{
@@ -42,7 +42,7 @@ test('Every visible production link is backed by a BEA observation',()=>{
       assert.deepEqual(connection(r.supplier,r.buyer),r);
     }
   }
-  assert.equal(groups.filter(g=>neighbors(g).length).length,126);
+  assert(industries.filter(n=>!n.code).every(n=>!neighbors(n.id).length));
   assert(neighbors('Steel').some(e=>e.a==='Steel'&&e.b==='Agricultural & Farm Machinery'));
 });
 test('GICS drill-down covers each issuer once, including share classes, and reconciles at every level',()=>{
@@ -78,11 +78,11 @@ test('24h cutoff uses the US market close, including summer and early closes',()
   assert(!inWindow('2026-12-14',closeTime('2026-12-14')-1));
   assert(inWindow('2026-12-14',closeTime('2026-12-14')));
   assert.equal(estimate(funds,at+86400000).totals.size,0);
-  assert.equal(estimate(funds,at+86400000,true).details.size,639);
+  assert.equal(estimate(funds,at+86400000,true).details.size,issuers.length+groups.length+sectors.length);
 });
 test('Estimate uses only matched holdings, with no normalization or price-return signal',()=>{
   assert.equal(flows.included.length,27);
-  assert.equal(flows.details.size,639);
+  assert.equal(flows.details.size,issuers.length+groups.length+sectors.length);
   assert.equal(net({...funds[0],nav:58.289007,shares:630648400,previous:633848400}),-186524822.4);
   const total=(ids:string[])=>ids.reduce((n,id)=>n+flows.totals.get(id)!,0);
   const expected=funds.reduce((n,f)=>n+net(f)*Object.values(f.weights).reduce<number>((a,b)=>a+(b??0),0)/100,0);

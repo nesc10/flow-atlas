@@ -44,6 +44,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
     const narrow=w<700,small=w<480,company=!!sectorOf[focus];
     const rows=company?[]:breakdown(focus,state);
     const stocks=issuers.filter(c=>c.group===focus);
+    const showFunds=focus&&!state.directions;
     const bins=supply?[]:sources(focus,state);
     const edges=supply?neighbors(focus):[];
     const value=(id:string)=>state.totals.get(id);
@@ -69,15 +70,15 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
         <path class="hit" d="${d}"/></g>`);
     }
     if(!supply){
-      heading(left,focus?'Funds':'ETF flows');
-      if(!state.included.length)button('history','history','empty',left,h/2,'No close in 24h<span>Last close</span>','Show last close');
+      heading(left,showFunds?'Funds':'ETF flows');
+      if(!state.directions&&!state.included.length)button('history','history','empty',left,h/2,'No close in 24h<span>Last close</span>','Show last close');
       else if(!bins.length)nodes.push(`<div class="empty" style="${pos(left,h/2)}">No matching ETF</div>`);
     }
     const ys=bins.map((bin,i)=>{
       const y=center(i,bins.length,h)-12;
-      const symbol=focus?esc(bin.id):icon(bin.id);
-      const sub=focus?'':`<em>${bin.id}</em>`;
-      const count=focus?'':`<small>${bin.funds.size} ${bin.funds.size===1?'ETF':'ETFs'}</small>`;
+      const symbol=showFunds?esc(bin.id):icon(bin.id);
+      const sub=showFunds?'':`<em>${bin.id}</em>`;
+      const count=focus||state.directions?'':`<small>${bin.funds.size} ${bin.funds.size===1?'ETF':'ETFs'}</small>`;
       button(bin.id,'bucket','hub '+color(bin.total),left,y,
         `<i>${symbol}</i><span>${sub}${amount(bin.total)}${count}</span>`,bin.id+' · '+format(bin.total));
       return y;
