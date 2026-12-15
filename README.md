@@ -30,3 +30,5 @@ Open [127.0.0.1:8732](http://127.0.0.1:8732/). The refresh step downloads data f
 The map uses daily ETF estimates and historical US production data. Supply links do not track cash transfers.
 
 [Local API](docs/guide.md#local-json-api) · [Data and methodology](docs/guide.md#estimation-windows)
+
+The code is licensed under [Apache-2.0](LICENSE). [Third-party data](docs/guide.md#data-attribution) retains its own terms.
