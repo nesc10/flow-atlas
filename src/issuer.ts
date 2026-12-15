@@ -1,4 +1,3 @@
-export const funds='XLK XLE XLF XLV XLI XLY XLP XLC XLU XLB XLRE XOP XES XBI KRE XME XRT XHB XPH XHE XSD XSW XTL XAR XTN KBE KIE'.split(' ');
 export const navURL=(t:string)=>`https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/navhist-us-en-${t.toLowerCase()}.xlsx`;
 export const holdingsURL=(t:string)=>`https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-${t.toLowerCase()}.xlsx`;
 

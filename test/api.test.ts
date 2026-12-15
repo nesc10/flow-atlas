@@ -19,7 +19,7 @@ test('API totals match the UI at every level for both estimation windows',()=>{
       const {status,body}=request(`flows?level=${level}&window=${window}`);
       assert.equal(status,200);
       assert.equal(body.results.length,count);
-      assert.equal(body.etfCount,27);
+      assert.equal(body.etfCount,funds.length);
       assert.equal(body.latestClose,funds[0].date);
       for(const row of body.results){
         assert.equal(row.flowUsd,state.totals.get(row.cik??row.industry??row.sector));
@@ -49,7 +49,9 @@ test('Expired 24h data is null while the explicit last close remains queryable',
   assert.deepEqual(expired.results[0].contributions,[]);
   assert.equal(request('flows?industry=Steel&window=latest',later).body.results[0].flowUsd,
     request('flows?industry=Steel').body.results[0].flowUsd);
-  if(funds[0].date==='2026-12-14')assert.equal(request('flows?sector=Real+Estate').body.results[0].flowUsd,0);
+  const unchanged=funds.map(f=>({...f,previous:f.shares}));
+  const result=query(new URL('http://localhost/api/v1/flows?sector=Real+Estate'),unchanged,now);
+  assert.equal(JSON.parse(JSON.stringify(result.body)).results[0].flowUsd,0);
 });
 
 test('Supply data includes the exact directed BEA ratios, independent of ETF availability',()=>{

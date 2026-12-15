@@ -14,11 +14,14 @@ test('Pages publishes both windows from verified estimates and no raw fund recor
   assert.equal(snapshot.session,funds[0].date);
   assert.equal(snapshot.holdingsThrough,funds.map(f=>f.held).sort()[0]);
   assert.equal(summarize([{...funds[0],held:funds[0].prior},...funds.slice(1)]).holdingsThrough,funds[0].prior);
-  assert.equal(snapshot.count,funds.length);
+  assert.deepEqual(snapshot.symbols,funds.map(f=>f.ticker));
+  assert.equal(snapshot.weekStart,funds[0].history[4].date);
   assert.doesNotMatch(JSON.stringify(snapshot),/"(history|shares|nav|previous|weights|ticker|held|fund|prior)":/);
   for(const days of [1,5] as const){
     const local=estimate(funds,at,true,days);
     const page=publishedEstimate(snapshot,days);
+    const net=sectors.reduce((sum,id)=>sum+local.totals.get(id)!,0);
+    assert.equal((days===1?snapshot.day:snapshot.week).marketNet,Number(net.toPrecision(4)));
     assert.equal(page.totals.size,local.totals.size);
     assert.equal(page.details.size,0);
     for(const id of [...sectors,...groups,...issuers.map(i=>i.cik)]){
@@ -38,7 +41,7 @@ test('Pages publishes both windows from verified estimates and no raw fund recor
 });
 
 test('Published zero issuance cannot be mistaken for absent holdings',()=>{
-  const fund=funds.find(f=>f.ticker==='XLRE')!;
+  const fund=funds.find(f=>estimate([f],at).totals.has('Real Estate'))!;
   const zero=publishedEstimate(summarize([{...fund,previous:fund.shares}]),1);
   const flat=zero.totals.get('Real Estate');
   assert.equal(color(flat),'flat');

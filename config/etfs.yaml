@@ -1,0 +1,36 @@
+# State Street SPDR funds. Each ticker must appear in exactly one list.
+sectors:
+  - XLK   # Technology
+  - XLE   # Energy
+  - XLF   # Financials
+  - XLV   # Health care
+  - XLI   # Industrials
+  - XLY   # Consumer discretionary
+  - XLP   # Consumer staples
+  - XLC   # Communication services
+  - XLU   # Utilities
+  - XLB   # Materials
+  - XLRE  # Real estate
+
+industries:
+  - XOP   # Oil and gas exploration and production
+  - XES   # Oil and gas equipment and services
+  - XBI   # Biotechnology
+  - KRE   # Regional banking
+  - XME   # Metals and mining
+  - XRT   # Retail
+  - XHB   # Homebuilders
+  - XPH   # Pharmaceuticals
+  - XHE   # Health care equipment
+  - XSD   # Semiconductors
+  - XSW   # Software and services
+  - XTL   # Telecom
+  - XAR   # Aerospace and defense
+  - XTN   # Transportation
+  - KBE   # Banking
+  - KIE   # Insurance
+
+# Check these files first before downloading the complete sample.
+probes:
+  nav: XPH
+  holdings: XLB

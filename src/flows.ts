@@ -1,6 +1,6 @@
 import {listings} from './economy.ts';
 import { closeTime } from './issuer.ts';
-export { closeTime, funds, holdingsURL, navURL } from './issuer.ts';
+export { closeTime, holdingsURL, navURL } from './issuer.ts';
 
 export interface Fund {
   ticker:string;

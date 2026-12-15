@@ -18,12 +18,19 @@ header,footer,#toolbar{position:relative;flex:none;padding:0 var(--pad)}
 header{height:66px;justify-content:space-between;z-index:6;background:#101925;border-bottom:1px solid var(--line);gap:22px}
 #brand{font-size:20px;font-weight:660;letter-spacing:-.75px;gap:9px;white-space:nowrap}
 #brand svg{color:#87c9ff}
-#period.published{display:block;color:var(--blue);font-size:12px;border:1px solid #2d4968;background:#142337;padding:4px 9px;border-radius:6px}
 .date-controls{margin-left:auto;gap:16px;color:var(--muted);white-space:nowrap;font-size:13px}
 .tabs{padding:3px;background:#090f18;border:1px solid #29384b;border-radius:9px;gap:2px}
 .tabs button{color:var(--muted);font-size:12px;white-space:nowrap;font-weight:580;padding:0 11px;height:26px;border-radius:6px}
 .tabs [aria-pressed=true]{background:#21354b;color:#cbe7ff;box-shadow:0 1px 3px #0004,inset 0 0 0 1px #354c66}
 .actions{gap:14px;color:var(--muted)}
+#language{font-size:12px;letter-spacing:.02em;font-weight:550;justify-content:center;min-width:39px;height:29px;border-radius:7px;border:1px solid #354457;color:#c0d2e7}
+#language:hover,#period:hover{background:#21354b;color:#fff}
+#net{display:flex;align-items:baseline;gap:8px;flex:none;padding:3px 0 3px 15px;border-left:1px solid #344459;color:var(--muted);font-size:12px;white-space:nowrap}
+#net .amount{font-size:14px;font-weight:600}
+#net:hover span{color:var(--text)}
+#period{font-size:12px;color:var(--blue);border:1px solid #2d4968;background:#142337;border-radius:6px;padding:4px 9px}
+#period.preliminary,.notice{color:#ffd293;border-color:#6e5034;background:#2a211b}
+.notice{padding:8px 12px;border-radius:7px}
 #lookup{gap:9px;color:#a7b6c9;background:#0c141f;border:1px solid #2a394b;padding:0 10px;border-radius:9px;height:34px;font-size:13px}
 #lookup kbd{margin-left:26px;color:#94a5b9;line-height:17px;padding:0 5px;border:1px solid #334154;border-radius:4px}
 #lookup:hover,.tabs button:hover{color:white}
@@ -69,7 +76,7 @@ main{min-height:0;flex:1;position:relative;display:flex;flex-direction:column;is
 .neuron small{display:block;color:var(--muted);font-size:12px;font-weight:430}
 .neuron i{display:grid;place-items:center;border-radius:50%;border:1.4px solid var(--tone);color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--bg));font-style:normal}
 .neuron:hover i,.neuron.selected i{box-shadow:0 0 0 4px rgba(var(--rgb),.16)}
-.focusing .neuron:not(.lit,.weight){opacity:.5}
+.focusing .neuron:not(.lit,.weight){opacity:.44}
 .focusing #links g:not(.lit){opacity:.14}
 .focusing #links g.lit .track{opacity:.88}
 .focusing .neuron:hover{opacity:1}
@@ -167,6 +174,18 @@ summary{cursor:pointer;color:#ddecfa}
 summary .amount{float:right}
 .row{text-align:left;justify-content:space-between;width:100%;padding:10px 4px;gap:11px;border-bottom:1px solid var(--line);color:#e0e9f6}
 .row b{font:550 12px var(--mono)}
+.net-summary{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #2b394b;border-bottom:1px solid #2b394b;color:#d4dfef}
+.net-summary .amount,.ratio{font-size:21px;font-weight:600;letter-spacing:-.6px}
+.ratio{color:var(--blue)}
+.dates{margin:0 0 14px}
+.rank{position:relative;padding:10px 4px;border:0;border-radius:4px}
+.rank:after{content:'';position:absolute;bottom:1px;left:4px;height:2px;background:var(--tone);width:calc(var(--share) - 4px);opacity:.48;border-radius:2px}
+.rank>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank b{font-weight:600}
+.method-info{margin-top:20px}
+:lang(zh-CN) .amount,:lang(zh-CN) .neuron strong{font-family:var(--mono),"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0}
+:lang(zh-CN) #heads{letter-spacing:.06em;font-size:12px}
+:lang(zh-CN) .branch em,:lang(zh-CN) .leader em{letter-spacing:.02em}
 table{width:100%;text-align:right;border-collapse:collapse;font:12px var(--mono);margin-bottom:8px}
 td,th{padding:7px 0;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
@@ -192,6 +211,7 @@ th:first-child,td:first-child{text-align:left}
   #lookup span,#lookup kbd{display:none}
   #lookup{padding:0 7px;border:0;background:none}
   .actions{gap:5px}
+  #language{margin-right:3px}
   #brand{font-size:18px;gap:7px}
   #brand svg{width:28px}
   .hub small{font-size:11px}
@@ -235,11 +255,15 @@ th:first-child,td:first-child{text-align:left}
   .modes button svg{display:none!important}
   #lookup{padding:4px}
   #info{display:none}
-  #toolbar{height:48px;gap:6px}
+  #toolbar{display:grid;height:72px;grid-template-columns:1fr auto;grid-template-rows:31px 33px;align-content:center;gap:0 6px}
+  nav{grid-column:1/-1;max-width:100%}
+  #net{padding:0;border:0;gap:5px;font-size:11px}
+  #net .amount{font-size:12px}
+  #language{height:26px;min-width:33px;font-size:11px}
   #home{font-size:14px}
   .date-controls{font-size:11px;gap:7px}
-  #period.published{font-size:10.5px;padding:3px 5px}
-  .focused #period:not(.published),.focused:has(#group:not([hidden])) #sector{display:none}
+  #period{font-size:10.5px;padding:3px 5px}
+  #heads:lang(zh-CN){font-size:10px}
   nav{font-size:12px}
   #back{margin-right:2px}
   #sector:before,#group:before{margin:0 4px}
@@ -261,9 +285,18 @@ th:first-child,td:first-child{text-align:left}
   #heads{height:24px}
   #source{font-size:0}
   #source:after{content:'Info';font-size:11px}
+  #source:lang(zh-CN):after{content:'数据'}
   #legend{gap:9px}
   #legend span{gap:4px;font-size:10.5px}
   footer{height:43px;gap:8px;margin-top:3px}
+}
+@media(max-width:475px){
+  #brand span{display:none}
+  #brand svg{display:block;width:26px}
+  .modes button{padding:0 8px}
+  .date-controls{gap:5px}
+  .hub strong:lang(zh-CN){font-size:11px}
+  .branch.industry em,.chain-node.industry em{font-size:10.5px}
 }
 @media(min-width:470px) and (max-width:779px){
   .stock{min-height:30px;padding:3px 4px 3px 15px;gap:6px;flex-direction:row;align-items:center}
@@ -271,7 +304,9 @@ th:first-child,td:first-child{text-align:left}
   .stock span{white-space:nowrap}
 }
 @media(max-width:365px){
-  #brand svg{display:none}
+  #brand svg{width:21px}
+  #period{font-size:10px;padding:3px}
+  #net span{display:none}
   .modes button{font-size:11px;padding:0 7px}
   #legend span{font-size:10px}
   #legend{gap:6px}

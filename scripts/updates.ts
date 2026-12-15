@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeTime, holdingsURL, navURL } from '../src/issuer.ts';
 import { sessionDate, worksheet } from './workbook.ts';
+import { navProbe, holdingsProbe } from './etfs.ts';
 
 export interface Status {session:string; holdingsThrough:string; spyDate?:string}
 
@@ -29,7 +30,6 @@ function fileDate(ticker:string,nav:boolean){
   }
 }
 
-// XPH and XLB were among the last files posted in the observed batch.
 // The probe only decides whether a full collection is worthwhile.
 export function needsRefresh(last:Status,now:number,read=fileDate){
   if(last.holdingsThrough===last.session&&(!last.spyDate||last.spyDate>=last.session)){
@@ -37,10 +37,10 @@ export function needsRefresh(last:Status,now:number,read=fileDate){
     do{next.setUTCDate(next.getUTCDate()+1);}while([0,6].includes(next.getUTCDay()));
     if(now<closeTime(next.toISOString().slice(0,10)))return false;
   }
-  const session=read('XPH',true);
+  const session=read(navProbe,true);
   if(session>last.session)return closeTime(session)<=now;
   if(session<last.session)return false;
-  if(last.holdingsThrough<session)return read('XLB',false)>=session;
+  if(last.holdingsThrough<session)return read(holdingsProbe,false)>=session;
   return !!last.spyDate&&last.spyDate<session&&read('SPY',false)>=session;
 }
 

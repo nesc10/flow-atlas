@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { appendFile, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
-import { closeTime, funds, issuers, type Fund } from '../src/flows.ts';
+import { closeTime, issuers, type Fund } from '../src/flows.ts';
+import { funds } from './etfs.ts';
 import { asOf, revision } from '../src/economy.ts';
 import { summarize } from '../src/published.ts';
 import { advances } from './updates.ts';
@@ -37,4 +38,4 @@ const html=await readFile('index.html','utf8');
 await writeFile(site+'/index.html',html.replace(/atlas.js\?v=\d+/, 'atlas.js?v='+Date.now()));
 for(const file of ['atlas.css','LICENSE'])await copyFile(file,site+'/'+file);
 if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'publish=true\n');
-console.log('Published estimates for',snapshot.session,'·',snapshot.count,'ETFs · SPY',asOf,'· revision',revision);
+console.log('Published estimates for',snapshot.session,'·',snapshot.symbols.length,'ETFs · SPY',asOf,'· revision',revision);

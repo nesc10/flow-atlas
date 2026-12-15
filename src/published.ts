@@ -16,10 +16,11 @@ export function summarize(data:Fund[]){
       }
       directions[id]=[...sums.values()].map(rounded);
     }
-    return {totals,directions};
+    const marketNet=rounded(sectors.reduce((sum,id)=>sum+(state.totals.get(id)??0),0));
+    return {totals,directions,marketNet};
   }
   const holdingsThrough=data.map(f=>f.held).sort()[0];
-  return {session,holdingsThrough,count:data.length,day:period(1),week:period(5)};
+  return {session,weekStart:data[0].history[4].date,holdingsThrough,symbols:data.map(f=>f.ticker),day:period(1),week:period(5)};
 }
 export type Published=ReturnType<typeof summarize>;
 

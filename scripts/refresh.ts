@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { sessionDate as date, worksheet } from './workbook.ts';
 import { advances, needsRefresh } from './updates.ts';
 import { listings } from '../src/economy.ts';
-import { funds, holdingsURL, navURL, type Fund } from '../src/flows.ts';
+import { holdingsURL, navURL, type Fund } from '../src/flows.ts';
+import { funds, sectorFunds } from './etfs.ts';
 
 const check=process.argv[2]==='--check';
 const directory=check?undefined:process.argv[2];
@@ -48,7 +49,7 @@ async function collect(ticker:string):Promise<Fund> {
     fund.weights[row[1]]=Number(row[4]);
   }
   const weight=Object.values(fund.weights).reduce<number>((s,v)=>s+(v??0),0);
-  assert(weight>0 && weight<=102 && (!ticker.startsWith('XL')||weight>95),'Invalid portfolio coverage');
+  assert(weight>0 && weight<=102 && (!sectorFunds.has(ticker)||weight>95),'Invalid portfolio coverage: '+ticker);
   console.log(ticker,fund.date,'verified');
   return fund;
 }

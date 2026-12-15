@@ -36,6 +36,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Check issuer publication dates
         id: probe
         if: github.event_name != 'push'
@@ -48,7 +50,6 @@ jobs:
         run: |
           npm run members
           npm run refresh
-          npm ci
           npm test
           npx tsc --noEmit
           npm run build:demo

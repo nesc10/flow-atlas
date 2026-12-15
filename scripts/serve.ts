@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
-import { funds, type Fund } from '../src/flows.ts';
+import type { Fund } from '../src/flows.ts';
+import { funds } from './etfs.ts';
 import { query } from './api.ts';
 
 const files:Record<string,string>={

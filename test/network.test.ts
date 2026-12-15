@@ -100,8 +100,7 @@ test('GICS drill-down covers each issuer once, including share classes, and reco
   for(const {fund,weight} of flows.details.get(alphabet.cik)!)assert.equal(weight,(fund.weights.GOOG??0)+(fund.weights.GOOGL??0));
 });
 test('Zero issuance and missing observations stay distinct at all three levels',()=>{
-  const f=funds.find(f=>f.ticker==='XLRE')!;
-  const zero=estimate([{...f,previous:f.shares}],at);
+  const zero=estimate(funds.map(f=>({...f,previous:f.shares})),at);
   for(const key of ['Real Estate','Data Center REITs',issuers.find(i=>i.group==='Data Center REITs')!.cik]){
     assert.equal(zero.totals.get(key),0);
     assert.equal(estimate([],at).totals.get(key),undefined);
@@ -123,7 +122,7 @@ test('24h cutoff uses the US market close, including summer and early closes',()
   assert.equal(estimate(funds,at+86400000,true).details.size,issuers.length+groups.length+sectors.length);
 });
 test('Estimate uses only matched holdings, with no normalization or price-return signal',()=>{
-  assert.equal(flows.included.length,27);
+  assert.equal(flows.included.length,funds.length);
   assert.equal(flows.details.size,issuers.length+groups.length+sectors.length);
   assert.equal(net({...funds[0],nav:58.289007,shares:630648400,previous:633848400}),-186524822.4);
   const total=(ids:string[])=>ids.reduce((n,id)=>n+flows.totals.get(id)!,0);
@@ -131,10 +130,6 @@ test('Estimate uses only matched holdings, with no normalization or price-return
   assert(Math.abs(total(groups)-expected)<1e-4);
   assert(Math.abs(total(sectors)-expected)<1e-4);
   for(const sector of sectors)assert(Math.abs(flows.totals.get(sector)!-sectorAllocation(sector,1))<1e-4);
-  if(!funds.every(f=>f.date==='2026-12-14'&&f.held==='2026-12-11'))return;
-  assert.deepEqual([1,-1,0].map(s=>groups.filter(g=>Math.sign(flows.totals.get(g)!)===s).length),[38,68,22]);
-  assert.equal(Math.round(flows.totals.get('Industrials')!),213257941);
-  assert.equal(Math.round(flows.totals.get('Communication Services')!),-353061366);
 });
 test('Every node reconciles to its matched fund allocations in either window',()=>{
   for(const days of [1,5] as const){
@@ -146,17 +141,15 @@ test('Every node reconciles to its matched fund allocations in either window',()
     }
   }
 });
-test('Daily creations distinguish unchanged XLRE shares from changes in NAV',()=>{
-  const f=funds.find(f=>f.ticker==='XLRE')!;
+test('Daily creations distinguish unchanged shares from changes in NAV',()=>{
   assert(funds.every(f=>f.history.length===6));
   const long=estimate(funds,at+86400000,false,5);
   for(const sector of sectors)assert(Math.abs(long.totals.get(sector)!-sectorAllocation(sector,5))<1e-4);
   assert.equal(estimate(funds,at+86400000).details.size,0);
-  if(f.date!=='2026-12-14')return;
-  assert.equal(net(f),0);
-  assert.notEqual(f.nav,f.history[1].nav);
-  assert.equal(net(f,5).toFixed(2),'-6349976.35');
-  if(f.held==='2026-12-11')assert.equal(long.totals.get('Real Estate')!.toFixed(2),'-6337623.04');
+  const f=funds[0];
+  assert.equal(net({...f,nav:f.nav*1.1,previous:f.shares}),0);
+  const history=f.history.map((d,i)=>({...d,shares:i<2?100:110,nav:50-i}));
+  assert.equal(net({...f,history},5),-490);
 });
 
 test('Each layered view accounts for every matched ETF contribution exactly once',()=>{

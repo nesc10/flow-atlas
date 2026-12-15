@@ -1,5 +1,6 @@
 import { issuers, sectorOf, type Estimate } from './flows.ts';
 import { icon } from './icons.ts';
+import { label, t } from './locale.ts';
 import { breakdown, caption, neighbors, shortSector, sources, supplyOverview, type SupplyEdge } from './network.ts';
 import { color, escape as esc, flowLabel, format } from './text.ts';
 
@@ -17,7 +18,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
   function motion(){
     board.classList.toggle('paused',paused);
     pause.setAttribute('aria-pressed',String(paused));
-    pause.title=paused?'Resume motion':'Pause motion';
+    pause.title=paused?t('Resume motion','继续动画'):t('Pause motion','暂停动画');
     pause.setAttribute('aria-label',pause.title);
   }
   pause.onclick=()=>{paused=!paused;motion();};
@@ -57,7 +58,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
     const paths:string[]=[],nodes:string[]=[],heads:string[]=[];
     lines=[];
     function heading(x:number,text:string,start=false){
-      heads.push(`<div class="${start?'start':''}" style="left:${x}px">${text}</div>`);
+      heads.push(`<div class="${start?'start':''}" style="left:${x}px">${esc(label(text))}</div>`);
     }
     function button(id:string,action:string,kind:string,x:number,y:number,html:string,title:string,style='',key=''){
       nodes.push(`<button class="neuron ${kind}" data-id="${esc(id)}" ${key?'data-node="'+esc(key)+'"':''} data-action="${action}" style="${pos(x,y)}${style}" aria-label="${esc(title)}">${html}</button>`);
@@ -73,16 +74,16 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
     }
     if(!supply){
       heading(left,showFunds?'Funds':'ETF flows');
-      if(!state.directions&&!state.included.length)button('history','history','empty',left,h/2,'No close in 24h<span>Last close</span>','Show last close');
-      else if(!bins.length)nodes.push(`<div class="empty" style="${pos(left,h/2)}">No matching ETF</div>`);
+      if(!state.directions&&!state.included.length)button('history','history','empty',left,h/2,t('No close in 24h<span>Last close</span>','24 小时内无收盘<span>查看上次收盘</span>'),t('Show last close','查看上次收盘'));
+      else if(!bins.length)nodes.push(`<div class="empty" style="${pos(left,h/2)}">${t('No matching ETF','没有匹配的 ETF')}</div>`);
     }
     const ys=bins.map((bin,i)=>{
       const y=center(i,bins.length,h)-12;
       const symbol=showFunds?esc(bin.id):icon(bin.id);
-      const sub=showFunds?'':`<em>${bin.id}</em>`;
-      const count=focus||state.directions?'':`<small>${bin.funds.size} ${bin.funds.size===1?'ETF':'ETFs'}</small>`;
+      const sub=showFunds?'':`<em>${label(bin.id)}</em>`;
+      const count=focus||state.directions?'':`<small>${bin.funds.size} ${t(bin.funds.size===1?'ETF':'ETFs','只 ETF')}</small>`;
       button(bin.id,'bucket','hub '+color(bin.total),left,y,
-        `<i>${symbol}</i><span>${sub}${amount(bin.total)}${count}</span>`,bin.id+' · '+format(bin.total));
+        `<i>${symbol}</i><span>${sub}${amount(bin.total)}${count}</span>`,label(bin.id)+' · '+format(bin.total));
       return y;
     });
     if(overview.length){
@@ -95,11 +96,11 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
       const at=(i:number)=>center(i,overview.length,h);
       function node(id:string,role:'supplier'|'core'|'buyer',x:number,y:number,hasBuyer=false){
         const v=value(id),main=role==='core';
-        const label=focus?caption(id):small&&id==='Communication Services'?'Comms':shortSector[id]??id;
-        const status=v===0&&narrow?'Unchanged':flowLabel(v);
+        const name=label(id,focus?caption(id):small&&id==='Communication Services'?'Comms':shortSector[id]??id);
+        const status=v===0&&narrow?label('Unchanged'):flowLabel(v);
         button(id,'open',`chain-node ${role} ${focus?'industry':''} ${color(v)}`,x,y,
-          `<i>${main&&!focus?icon(id):''}</i><span><em>${esc(label)}</em><strong>${status}</strong></span>${hasBuyer?'<b></b>':''}`,
-          id+' · '+flowLabel(v),`width:${main?2*half:side-8}px`,main?'':role+':'+id);
+          `<i>${main&&!focus?icon(id):''}</i><span><em>${esc(name)}</em><strong>${status}</strong></span>${hasBuyer?'<b></b>':''}`,
+          label(id)+' · '+flowLabel(v),`width:${main?2*half:side-8}px`,main?'':role+':'+id);
       }
       overview.forEach(({id,buyer},i)=>node(id,'core',mid,at(i),!!buyer));
       for(const role of ['supplier','buyer'] as const){
@@ -120,7 +121,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
           const py=center(j,ordered.length,h),key=role+':'+id;
           node(id,role,px,py);
           for(const {i,edge} of connections){
-            const hint=edge.a+' → '+edge.b+' · '+percent(edge.record.coefficient)+' of buyer output';
+            const hint=label(edge.a)+' → '+label(edge.b)+' · '+t('','占采购方产出 ')+percent(edge.record.coefficient)+t(' of buyer output','');
             if(upstream)wire(key,edge.b,px,py,mid,at(i),undefined,hint,{...edge});
             else wire(edge.a,key,w-mid,at(i),px,py,undefined,hint,{...edge});
           }
@@ -136,14 +137,14 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
       if(!small)heading(lead,focus?'Top company':'Top industry',true);
       rows.forEach(({id,nodes:children},i)=>{
         const y=center(i,rows.length,h),v=value(id);
-        const label=focus?caption(id):shortSector[id]??id;
+        const name=label(id,focus?caption(id):shortSector[id]??id);
         const sym=focus?'':icon(id);
-        const status=v===0&&w<590?'Unchanged':flowLabel(v);
+        const status=v===0&&w<590?label('Unchanged'):flowLabel(v);
         button(id,'open',`branch ${focus?'industry':''} ${color(v)}`,middle,y,
-          `<i>${sym}</i><span><em>${esc(label)}</em><strong>${status}</strong></span><b></b>`,id+' · '+flowLabel(v),`width:${end-middle}px`);
+          `<i>${sym}</i><span><em>${esc(name)}</em><strong>${status}</strong></span><b></b>`,label(id)+' · '+flowLabel(v),`width:${end-middle}px`);
         bins.forEach((bin,k)=>{
           const flow=bin.amounts.get(id);
-          if(flow!==undefined)wire(bin.id,id,left,ys[k],middle,y,flow,bin.id+' · '+id+' · '+format(flow));
+          if(flow!==undefined)wire(bin.id,id,left,ys[k],middle,y,flow,label(bin.id)+' · '+label(id)+' · '+format(flow));
         });
         const slots=Math.min(children.length,Math.max(1,Math.floor((limit-start)/(narrow?11:15))+1));
         const levels=Math.ceil(children.length/slots);
@@ -152,15 +153,16 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
         children.forEach((child,j)=>{
           const n=value(child.id),x=start+j%slots*gap,cy=y+(Math.floor(j/slots)-(levels-1)/2)*(narrow?10:13);
           const diameter=(narrow?6:8)+Math.min(3,Math.sqrt(Math.abs(n??0)/1e7));
-          const title=child.name+' · '+flowLabel(n);
+          const title=label(child.name)+' · '+flowLabel(n);
           button(child.id,'open',`dot ${color(n)}`,x,cy,'',title,`--diameter:${diameter}px`);
           wire(id,child.id,end,y,x,cy,n,title,undefined,true);
           if(!j&&!small){
             const zeros=children.filter(c=>value(c.id)===0).length;
-            const summary=zeros===0?'No data':zeros===children.length?zeros+' unchanged':zeros+' of '+children.length+' unchanged';
-            const name=tie?summary:caption(child.name);
+            const summary=zeros===0?label('No data'):t((zeros===children.length?zeros:zeros+' of '+children.length)+' unchanged',
+              (zeros===children.length?zeros:zeros+'/'+children.length)+' 个持平');
+            const name=tie?summary:label(child.name,caption(child.name));
             button(tie?id:child.id,'open','leader '+color(n),lead,y,
-              `<em>${esc(name)}</em>${tie?'':amount(n)}`,tie?id+' · '+name:'Leading · '+title,`width:${w-lead-7}px`);
+              `<em>${esc(name)}</em>${tie?'':amount(n)}`,tie?label(id)+' · '+name:t('Leading · ','变动最大 · ')+title,`width:${w-lead-7}px`);
           }
         });
       });
@@ -171,8 +173,8 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
       heading(x,'Industry');
       heading(last,supply?'Buyers':'Companies',!supply);
       button(focus,'details','focus '+color(value(focus)),x,y,
-        `<i>${icon(sectorOf[focus])}</i><span><em>${esc(caption(focus))}</em><strong>${flowLabel(value(focus))}</strong></span>`,focus+' · '+flowLabel(value(focus)));
-      bins.forEach((bin,i)=>wire(bin.id,focus,left,ys[i],x,y,bin.total,bin.id+' · '+format(bin.total)));
+        `<i>${icon(sectorOf[focus])}</i><span><em>${esc(label(focus,caption(focus)))}</em><strong>${flowLabel(value(focus))}</strong></span>`,label(focus)+' · '+flowLabel(value(focus)));
+      bins.forEach((bin,i)=>wire(bin.id,focus,left,ys[i],x,y,bin.total,label(bin.id)+' · '+format(bin.total)));
       if(!supply){
         stocks.sort((a,b)=>Math.abs(value(b.cik)??0)-Math.abs(value(a.cik)??0));
         stocks.forEach((c,i)=>{
@@ -189,12 +191,12 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
             const py=center(i,side.length,h)-15,id=upstream?e.a:e.b,v=value(id);
             const ratio=percent(e.record.coefficient);
             button(id,'open','peer '+color(v),px,py,
-              `<i></i><span><em>${esc(caption(id))}</em>${amount(v)}</span>`,id+' · '+flowLabel(v));
+              `<i></i><span><em>${esc(label(id,caption(id)))}</em>${amount(v)}</span>`,label(id)+' · '+flowLabel(v));
             wire(e.a,e.b,upstream?px:x,upstream?py:y,upstream?x:px,upstream?y:py,undefined,
-              e.a+' → '+e.b+' · '+ratio,e);
-            if(!narrow)button(String(lines.length-1),'weight','weight',(x+px)/2,(y+py)/2,esc(ratio),ratio+' of buyer output');
+              label(e.a)+' → '+label(e.b)+' · '+ratio,e);
+            if(!narrow)button(String(lines.length-1),'weight','weight',(x+px)/2,(y+py)/2,esc(ratio),t(ratio+' of buyer output','占采购方产出 '+ratio));
           });
-          if(!side.length)nodes.push(`<div class="empty" style="${pos(px,y)}">No mapped ${upstream?'input':'buyer'}</div>`);
+          if(!side.length)nodes.push(`<div class="empty" style="${pos(px,y)}">${upstream?t('No mapped input','暂无上游映射'):t('No mapped buyer','暂无下游映射')}</div>`);
         }
       }
     }
@@ -241,7 +243,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Suppl
   return {
     build(next:Estimate,id:string,chain:boolean){
       state=next;focus=id;supply=chain;selected='';hover=null;tip.hidden=true;
-      scroll.scrollTop=0;draw();
+      motion();scroll.scrollTop=0;draw();
     },
     mark(id='',edge?:SupplyEdge){
       selected=id;highlight(id,edge?lines.findIndex(l=>l.edge===edge):-1);
