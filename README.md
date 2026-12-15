@@ -8,6 +8,8 @@ Explore estimated ETF flows across the S&P 500. Follow a sector down to individu
 
 **[Try the interactive demo](https://nesc10.github.io/flow-atlas/)** · No installation required.
 
+GitHub Actions checks membership and 27 ETFs daily. **1D** shows the latest verified close and **5D** covers five trading sessions. Select the date to see the sources.
+
 | ETF flows | Steel supply chain |
 | :---: | :---: |
 | ![Estimated ETF flows across sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers](docs/images/steel-supply-chain.jpg) |

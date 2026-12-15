@@ -8,6 +8,8 @@
 
 **[打开在线 Demo](https://nesc10.github.io/flow-atlas/)** · 无需安装。
 
+GitHub Actions 每天核验成分股，采集 27 只 ETF 的数据并发布汇总估算。**1D** 代表最近一次核验的收盘，**5D** 覆盖五个交易日。点击日期可查看数据来源。
+
 | ETF 资金流 | 钢铁行业上下游 |
 | :---: | :---: |
 | ![板块资金流估算](docs/images/etf-flows.jpg) | ![钢铁行业供应商与采购方](docs/images/steel-supply-chain.jpg) |

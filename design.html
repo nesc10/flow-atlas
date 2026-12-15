@@ -87,7 +87,7 @@ footer{gap:8px 20px;font-size:13px}
 <span class="kicker">01 / REAL ESTATE</span>
 <h2>Does gray mean zero or missing?</h2>
 <div class="example">
-  <div class="line"><b>Real Estate <span class="num">· simulated</span></b>
+  <div class="line"><b>Real Estate <span class="num">· 14 Dec 2026</span></b>
     <div class="switch" role="radiogroup" aria-label="Real Estate example">
       <label><input type="radio" name="window" id="one" checked>1D</label>
       <label><input type="radio" name="window" id="five">5D</label>
@@ -95,11 +95,11 @@ footer{gap:8px 20px;font-size:13px}
     </div>
   </div>
   <div aria-live="polite">
-    <div class="result"><i></i><strong class="one">$0 · Unchanged</strong><strong class="five">−$114M · Outflow</strong><strong class="none">No data</strong>
+    <div class="result"><i></i><strong class="one">$0 · Unchanged</strong><strong class="five">−$6.325M · Outflow</strong><strong class="none">No data</strong>
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
-    <div class="one"><p>All 13 sub-industries have estimates. The fictional fund D07 held at 100 million shares over the last two closes. Zero net issuance says nothing about trading volume or price changes.</p></div>
-    <div class="five"><p>The five daily estimates add to a $114 million outflow. The last day contributes zero. These amounts describe the demo only.</p></div>
+    <div class="one"><p>All 13 sub-industries have estimates. The matched real estate ETF had the same number of shares at the last two closes. Zero net issuance says nothing about trading volume or price changes.</p></div>
+    <div class="five"><p>The five daily estimates through 14 Dec 2026 add to a $6.325 million outflow. The final day contributes zero.</p></div>
     <div class="none"><p>Example of an expired local 24h window. No eligible close means no estimate. The API returns <code>null</code>. Choose Last close to inspect the latest available day.</p></div>
   </div>
 </div>
@@ -108,16 +108,16 @@ footer{gap:8px 20px;font-size:13px}
 </section>
 <section>
 <span class="kicker">02 / ETF FLOWS</span>
-<h2>Which funds contribute to Steel?</h2>
-<p>Open Materials → Steel. The left side shows contributions from each fund. The right side splits the same amount across companies. Count it once.</p>
+<h2>How is the Steel estimate allocated?</h2>
+<p>Open Materials → Steel. The public map groups fund contributions by direction. The local map also shows individual funds. The right side splits the same amount across companies. Count it once.</p>
 <figure>
-  <div class="line"><b>Materials › Steel</b><span class="num">1D · simulated USD</span></div>
+  <div class="line"><b>Materials › Steel</b><span class="num">1D · 14 Dec 2026</span></div>
   <div class="network">
-    <div class="pair"><div>D12<span class="num in">+$124.00M</span></div><div>D05<span class="num in">+$2.84M</span></div></div>
-    <svg class="wires in" viewBox="0 0 100 76" preserveAspectRatio="none" aria-hidden="true"><path d="M3 5C53 5 48 38 97 38 M3 71C53 71 48 38 97 38"/></svg>
-    <div class="node"><b>Steel</b><span class="num in">+$126.84M</span></div>
+    <div>ETF inflow<span class="num in">+$15.18M</span></div>
+    <svg class="wires in" viewBox="0 0 100 76" preserveAspectRatio="none" aria-hidden="true"><path d="M3 38H97"/></svg>
+    <div class="node"><b>Steel</b><span class="num in">+$15.18M</span></div>
     <svg class="wires in" viewBox="0 0 100 76" preserveAspectRatio="none" aria-hidden="true"><path d="M3 38C53 38 48 5 97 5 M3 38C53 38 48 71 97 71"/></svg>
-    <div class="pair"><div>STLD<span class="num in">+$112.00M</span></div><div>NUE<span class="num in">+$14.84M</span></div></div>
+    <div class="pair"><div>STLD<span class="num in">+$7.207M</span></div><div>NUE<span class="num in">+$7.976M</span></div></div>
   </div>
   <figcaption>Daily estimate = change in ETF shares outstanding × closing NAV per share × matched portfolio weight. Sum across funds. Green pulses move toward holdings, red pulses toward funds.</figcaption>
 </figure>
@@ -129,34 +129,34 @@ footer{gap:8px 20px;font-size:13px}
 <figure>
   <div class="line"><b>Supply chain</b><span class="num">BEA · 2017</span></div>
   <div class="network">
-    <div><b>Electric utilities</b><span class="num out">−$91.72M</span></div>
+    <div><b>Electric utilities</b><span class="num out">−$39.85M</span></div>
     <div class="ratio">2.44%</div>
-    <div class="node"><b>Steel</b><span class="num in">+$126.84M</span></div>
+    <div class="node"><b>Steel</b><span class="num in">+$15.18M</span></div>
     <div class="ratio">12.27%</div>
-    <div><b>Farm machinery</b><span class="num in">+$2.90M</span></div>
+    <div><b>Farm machinery</b><span class="num in">+$6.436M</span></div>
   </div>
-  <figcaption>Blue arrows point from supplier to buyer. In 2017, farm machinery used $3,076M of steel inputs against $25,067M of output. That is 12.27%. Colored dollar amounts still show simulated 1D ETF estimates.</figcaption>
+  <figcaption>Blue arrows point from supplier to buyer. In 2017, farm machinery used $3,076M of steel inputs against $25,067M of output. That is 12.27%. Dollar amounts show estimated ETF flows at the 14 Dec 2026 close.</figcaption>
 </figure>
 <p>Select a blue line for the underlying record. The map shows up to five suppliers and five buyers for a mapped activity. National production ratios cannot establish company contracts or cash transfers.</p>
 </section>
 <section>
 <span class="kicker">04 / DATA</span>
 <h2>What updates automatically?</h2>
-<p>The public demo uses 19 fictional funds with fixed examples. The local version reads 27 State Street ETFs. After initial setup, leave <code>npm start</code> running. The browser can be closed.</p>
+<p>GitHub Actions checks 27 State Street ETFs daily. Open the date on the map to see the latest verified close and SPY holdings date. The examples in this guide use the 14 Dec 2026 close.</p>
 <div class="steps">
-  <div><b>Collect · 27 ETFs</b><p>Check for a newer close every 30 minutes once the saved close is 19 hours old. Download NAV history and daily holdings.</p></div>
+  <div><b>Collect · 27 ETFs</b><p>Check the current constituent list against SPY holdings. Download fund shares, NAV history and daily holdings.</p></div>
   <div><b>Verify · 6 closes</b><p>Align all six dates across funds. Check weights and share changes. Keep the last complete snapshot if a file fails.</p></div>
-  <div><b>Serve · local API</b><p>The API reads the verified snapshot. An open map checks it every minute. An expired close leaves the 24h window empty.</p></div>
+  <div><b>Publish · Pages</b><p>Publish rounded 1D and 5D estimates. Source files and per-fund inputs stay off the public site.</p></div>
 </div>
-<p>24h includes only a US close within the past 24 hours. 5D adds five daily changes using each day's NAV and the latest matched weights. Last close uses the latest saved session regardless of age.</p>
+<p>Online, 1D means the latest verified session. Locally, 24h includes only a US close within the past 24 hours. 5D adds five daily changes using each day's NAV and the latest matched weights. Last close uses the latest saved session regardless of age.</p>
 <details open><summary><span>What stays fixed?</span></summary>
-<p>The S&amp;P 500 membership snapshot was checked against SPY on 11 Dec 2026. Membership, industry mappings and the 2017 BEA use table require separate review. The ETF refresh leaves them untouched.</p>
+<p>The 2017 BEA table and activity mappings require separate review. A newly listed industry without a mapping can display ETF estimates while its supply chain is unavailable.</p>
 </details>
 </section>
 </main>
 <footer>
 <a href="https://github.com/nesc10/flow-atlas/blob/main/docs/guide.md">API &amp; methodology</a>
-<a href="https://github.com/nesc10/flow-atlas/blob/main/src/demo.ts">Demo data</a>
+<a href="https://github.com/nesc10/flow-atlas/actions/workflows/pages.yml">Update history</a>
 <a href="https://www.ssga.com/us/en/intermediary/etfs/state-street-real-estate-select-sector-spdr-etf-xlre">State Street · XLRE</a>
 <a href="https://apps.bea.gov/industry/xls/io-annual/Use_SUT_Framework_2017_DET.xlsx">BEA · 2017</a>
 </footer>
