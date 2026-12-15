@@ -69,8 +69,30 @@ test('Supply data includes the exact directed BEA ratios, independent of ETF ava
   assert.deepEqual(other.buyers,[]);
 });
 
+test('Supply overviews preserve the matching ETF scope and never pick a default industry',()=>{
+  for(const sector of ['',...sectors]){
+    const filter=sector?'sector='+encodeURIComponent(sector):'level=sector';
+    const key=sector?'industry':'sector';
+    const {status,body}=request('supply?'+filter+'&window=5d');
+    assert.equal(status,200);
+    assert.equal(body.level,key);
+    assert.equal(body.window,'5d');
+    const etf=request('flows?level='+key+(sector?'&'+filter:'')+'&window=5d').body;
+    assert.equal(body.results.length,etf.results.length);
+    for(const row of body.results){
+      const match=etf.results.find((f:Record<string,unknown>)=>f[key]===row[key]);
+      assert.equal(row.flowUsd,match.flowUsd);
+      if(!sector)assert(row.supplier.sector&&row.buyer.sector);
+    }
+  }
+  const expired=request('supply?level=sector',now+86400000).body;
+  assert.equal(expired.available,false);
+  assert(expired.results[0].supplier.inputUsdMillions>0);
+  assert.equal(expired.results[0].flowUsd,null);
+});
+
 test('Invalid queries never silently broaden to all sectors',()=>{
-  for(const path of ['flows?level=stock','flows?window=1d','flows?symbol=NVDA','flows?ticker=','flows?ticker=A&ticker=B',
+  for(const path of ['supply?level=industry','supply?level=sector&sector=Materials','flows?level=stock','flows?window=1d','flows?symbol=NVDA','flows?ticker=','flows?ticker=A&ticker=B',
     'flows?level=sector&ticker=NVDA','supply','supply?industry=Steel&sector=Materials']){
     assert.equal(request(path).status,400,path);
   }

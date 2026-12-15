@@ -1,6 +1,6 @@
 import { asOf, revision, listings, names, output, useURL } from './economy.ts';
 import { estimate, funds, groups, net, holdingsURL, issuers, navURL, sectorOf, sectors, type Estimate, type Fund } from './flows.ts';
-import { industries, neighbors, rankedInputs, shortSector, sources, type Edge } from './network.ts';
+import { industries, neighbors, rankedInputs, shortSector, sources, type SupplyEdge } from './network.ts';
 import { publishedEstimate, type Published } from './published.ts';
 import { scene } from './scene.ts';
 import { color, flowLabel, format, escape as esc } from './text.ts';
@@ -76,13 +76,20 @@ function historyTable(f:Fund){
     `<tr><td>${d.date.slice(5)}</td><td>${d.shares.toLocaleString('en-US')}</td><td>$${d.nav.toFixed(4)}</td></tr>`
   ).join('')}</tbody></table>`;
 }
-function choose(id='',edge?:Edge){
+function choose(id='',edge?:SupplyEdge){
   chart.mark(id,edge);
   panel.hidden=!id&&!edge;
   if(panel.hidden)return;
   if(edge?.record){
     const r=edge.record;
-    detail.innerHTML=`<h3>Supply · BEA 2017</h3><h2>${esc(names[r.supplier])} → ${esc(names[r.buyer])}</h2>
+    detail.innerHTML='buyerOutput' in r?`<h3>Sector inputs · BEA 2017</h3><h2>${esc(edge.a)} → ${esc(edge.b)}</h2>
+      <p>${rate(r.coefficient)} of mapped buyer output</p>
+      <p>$${r.value.toLocaleString('en-US')}M of inputs / $${r.buyerOutput.toLocaleString('en-US')}M of output</p>
+      <p>US production estimates for activities mapped to a single sector. Actual purchases by S&amp;P 500 companies may differ.</p>
+      <details><summary>Mapped inputs (${r.activities.length})</summary>
+      ${r.activities.map(t=>`<div class="row"><span>${esc(names[t.supplier])} → ${esc(names[t.buyer])}</span><b>$${t.value.toLocaleString('en-US')}M</b></div>`).join('')}</details>
+      ${link(useURL,'BEA use table')}<h3>Sectors</h3>${row(edge.a)}${row(edge.b)}`:
+      `<h3>Supply · BEA 2017</h3><h2>${esc(names[r.supplier])} → ${esc(names[r.buyer])}</h2>
       <p>${rate(r.coefficient)} of buyer output</p>
       <p>$${r.value.toLocaleString('en-US')}M of inputs / $${output[r.buyer].toLocaleString('en-US')}M of output</p>
       ${link(useURL,'BEA use table')}<h3>Related sub-industries</h3>${row(edge.a)}${row(edge.b)}`;
@@ -128,7 +135,7 @@ function toggleMenu(open:boolean){
     menu.innerHTML=`<h3>GICS sectors</h3>${sectors.slice().sort().map(s=>`<button class="row" data-sector="${esc(s)}"><span>${esc(s)}</span>${amount(value(s))}</button>`).join('')}`;
   }
 }
-function show(id='',chain=false){
+function show(id='',chain=supply){
   selected=id;supply=chain;
   panel.hidden=true;$('finder').hidden=true;toggleMenu(false);
   const group=sectorOf[id]?id:'',sector=sectorOf[id]??id;
@@ -161,11 +168,12 @@ function pickGroup(group:string){
 }
 function pickIssuer(id:string){
   const issuer=issuers.find(c=>c.cik===id)!;
-  if(selected!==issuer.group||supply)show(issuer.group);
+  if(selected!==issuer.group)show(issuer.group);
   choose(id);
+  if(supply)chart.mark(issuer.group);
 }
 function back(){
-  show(supply?selected:sectorOf[selected]??'');
+  show(sectorOf[selected]??'');
 }
 $('back').onclick=back;
 $('brand').onclick=()=>show();
@@ -173,14 +181,8 @@ $('home').onclick=()=>selected?show():toggleMenu(menu.hidden);
 $('sectors').onclick=()=>toggleMenu(menu.hidden);
 $('sector').onclick=()=>sectorOf[selected]?show(sectorOf[selected]):choose(selected);
 $('group').onclick=()=>choose(selected);
-$('flows').onclick=()=>{if(supply)show(selected);};
-$('chain').onclick=()=>{
-  if(supply){search();return;}
-  if(sectorOf[selected]){show(selected,true);return;}
-  const candidates=industries.filter(n=>n.code&&(!selected||n.cluster===selected));
-  candidates.sort((a,b)=>Math.abs(value(b.id)??0)-Math.abs(value(a.id)??0));
-  show(candidates[0].id,true);
-};
+$('flows').onclick=()=>{if(supply)show(selected,false);};
+$('chain').onclick=()=>{if(!supply)show(selected,true);};
 menu.onclick=e=>{
   const key=(e.target as Element).closest('button')?.dataset.sector;
   if(key)show(key);
@@ -197,7 +199,7 @@ function method(){
   const positives=list.filter(g=>value(g)!>0).slice(0,5);
   const negatives=list.filter(g=>value(g)!<0).reverse().slice(0,5);
   const active=!!published||!!state.included.length;
-  const current=supply?apiLink({industry:selected},'supply'):
+  const current=supply?apiLink(!selected?{level:'sector'}:sectorOf[selected]?{industry:selected}:{sector:selected},'supply'):
     !selected?apiLink({level:'sector'}):sectorOf[selected]?apiLink({level:'company',industry:selected}):
     apiLink({level:'industry',sector:selected});
   const period=state.days===5?'5 sessions':published||archive?'Last close':'24h';
@@ -229,7 +231,8 @@ $('legend').onclick=()=>{
     <p><b>Hollow dashed ring · No data</b><br>No eligible close or no matched holding. There is no dollar estimate.</p>
     <h3>ETF flows</h3><p>Each solid dot represents a sub-industry or company with data. Larger dots indicate larger absolute estimates. The right column names the largest mover in each row.</p>
     <p>Green pulses move toward holdings and red pulses return toward funds.</p>
-    <h3>Supply chain</h3><p>Blue pulses move from suppliers to buyers. A percentage is the supplier input divided by the buyer’s gross output in the 2017 BEA use table. Node colors still show the selected ETF window. These links cannot trace cash between investors.</p>`;
+    <h3>Supply chain</h3><p>Blue pulses move from suppliers to buyers. Each sector shows its largest mapped input and customer by dollar value. Open a sector for its industries, then an industry for more links ranked by input share.</p>
+    <p>Links use US production data from the 2017 BEA use table. Percentages divide inputs by mapped buyer output. Node colors show ETF estimates for the selected window.</p>`;
   report.showModal();report.scrollTop=0;
 };
 $('period').onclick=$('info').onclick=$('source').onclick=()=>{

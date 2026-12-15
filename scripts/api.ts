@@ -1,6 +1,6 @@
 import { closeTime, estimate, groups, issuers, sectorOf, sectors, type Fund } from '../src/flows.ts';
 import { names, useURL } from '../src/economy.ts';
-import { industries, neighbors } from '../src/network.ts';
+import { industries, neighbors, supplyOverview, type SupplyEdge } from '../src/network.ts';
 
 const api='/api/v1';
 const examples=[
@@ -8,6 +8,8 @@ const examples=[
   '/flows?level=industry&sector=Materials',
   '/flows?level=company&industry=Steel&window=5d',
   '/flows?ticker=NVDA&window=latest',
+  '/supply?level=sector',
+  '/supply?sector=Materials',
   '/supply?industry=Steel',
   '/snapshot'
 ].map(path=>api+path);
@@ -20,7 +22,7 @@ export function query(url:URL,data:Fund[],now:number){
   }
   const supply=url.pathname===api+'/supply';
   if(!supply&&url.pathname!==api+'/flows')return error(404,'Unknown API route');
-  const allowed=supply?['industry','window']:['level','sector','industry','ticker','window'];
+  const allowed=supply?['level','sector','industry','window']:['level','sector','industry','ticker','window'];
   for(const [key,value] of params){
     if(!allowed.includes(key)||params.getAll(key).length!==1||!value.trim())return error(400,'Invalid parameter: '+key);
   }
@@ -29,7 +31,8 @@ export function query(url:URL,data:Fund[],now:number){
   if(!['24h','5d','latest'].includes(window))return error(400,'Expected window=24h, 5d or latest');
   const level=get('level')??(params.has('ticker')?'company':params.has('industry')?'industry':'sector');
   if(!['sector','industry','company'].includes(level))return error(400,'Expected level=sector, industry or company');
-  if(supply&&!params.has('industry'))return error(400,'An industry is required');
+  if(supply&&([params.has('level'),params.has('sector'),params.has('industry')].filter(Boolean).length!==1||
+    (params.has('level')&&level!=='sector')))return error(400,'Choose level=sector, a sector or an industry');
   if(params.has('ticker')&&level!=='company'||params.has('industry')&&level==='sector')
     return error(400,'Filter requires a more detailed level');
   const industry=groups.find(g=>g.toLowerCase()===get('industry'));
@@ -45,6 +48,17 @@ export function query(url:URL,data:Fund[],now:number){
     currency:'USD',measure:'Estimated ETF net issuance allocated by holding weight'
   };
   const flow=(id:string)=>state.totals.get(id)??null;
+  if(supply&&!industry){
+    const key=sector?'industry':'sector';
+    const partner=(edge:SupplyEdge|undefined,side:'a'|'b')=>edge?{
+      [key]:edge[side],flowUsd:flow(edge[side]),inputUsdMillions:edge.record.value,
+      inputShareOfBuyerOutput:edge.record.coefficient
+    }:null;
+    const results=supplyOverview(sector??'',state).map(({id,supplier,buyer})=>({
+      [key]:id,flowUsd:flow(id),supplier:partner(supplier,'a'),buyer:partner(buyer,'b')
+    }));
+    return {status:200,body:{...meta,level:key,sector,source:useURL,year:2017,results}};
+  }
   if(supply&&industry){
     const code=industries.find(n=>n.id===industry)!.code;
     const edges=neighbors(industry);

@@ -15,7 +15,7 @@ GitHub Actions checks 27 ETFs [the morning after each close](docs/guide.md#refre
 | ![Estimated ETF flows across sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers](docs/images/steel-supply-chain.jpg) |
 
 1. Select **Materials → Steel** or press `/` to find a company. Green means inflow, red means outflow, solid gray means zero and a dashed ring means no estimate.
-2. Switch to **Supply chain** and select a blue line to see the input as a share of the buyer’s output.
+2. **Supply chain** keeps the same scope and time window. Start with all 11 sectors, then open a sector or industry. Select a blue line to inspect the underlying US production data.
 
 ## Run locally
 

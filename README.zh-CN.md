@@ -15,7 +15,7 @@ GitHub Actions 在[收盘次日上午](docs/guide.zh-CN.md#更新机制)检查 2
 | ![板块资金流估算](docs/images/etf-flows.jpg) | ![钢铁行业供应商与采购方](docs/images/steel-supply-chain.jpg) |
 
 1. 点击 **Materials → Steel** 或按 `/` 搜索公司。绿色表示净流入，红色表示净流出，实心灰点表示净额为零，虚线空心圈表示缺数据。
-2. 切换到 **Supply chain**，点击蓝线查看该项投入占采购方总产出的比例。
+2. 切换到 **Supply chain** 会保留当前范围和时间窗口。从标普 500 的 11 个板块逐层展开到行业，点击蓝线可查看对应的美国行业投入产出数据。
 
 ## 本地运行
 

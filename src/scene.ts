@@ -1,6 +1,6 @@
 import { issuers, sectorOf, type Estimate } from './flows.ts';
 import { icon } from './icons.ts';
-import { breakdown, caption, neighbors, shortSector, sources, type Edge } from './network.ts';
+import { breakdown, caption, neighbors, shortSector, sources, supplyOverview, type SupplyEdge } from './network.ts';
 import { color, escape as esc, flowLabel, format } from './text.ts';
 
 const $=(id:string)=>document.getElementById(id)!;
@@ -9,10 +9,10 @@ const pos=(x:number,y:number)=>`left:${x}px;top:${y}px;`;
 const amount=(v?:number)=>`<strong>${format(v)}</strong>`;
 const center=(i:number,n:number,h:number)=>(i+.5)*h/n;
 
-export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)=>void){
+export function scene(select:(id:string,action:string)=>void,inspect:(edge:SupplyEdge)=>void){
   const board=$('board'),scroll=$('scroll'),tip=$('tip'),pause=$('pause');
   let state:Estimate,focus='',supply=false,selected='',w=0;
-  let lines:{a:string;b:string;hint:string;edge?:Edge}[]=[];
+  let lines:{a:string;b:string;hint:string;edge?:SupplyEdge}[]=[];
   let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function motion(){
     board.classList.toggle('paused',paused);
@@ -33,8 +33,9 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
       el.classList.toggle('lit',lit);
     });
     board.querySelectorAll<HTMLElement>('[data-id]').forEach(el=>{
-      el.classList.toggle('lit',near.has(el.dataset.id!));
-      el.classList.toggle('selected',el.dataset.id===id);
+      const key=el.dataset.node??el.dataset.id!;
+      el.classList.toggle('lit',near.has(key));
+      el.classList.toggle('selected',key===id);
     });
   }
 
@@ -42,13 +43,14 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
     if(!state||!scroll.clientWidth)return;
     w=scroll.clientWidth;
     const narrow=w<700,small=w<480,company=!!sectorOf[focus];
-    const rows=company?[]:breakdown(focus,state);
+    const rows=company||supply?[]:breakdown(focus,state);
+    const overview=supply&&!company?supplyOverview(focus,state):[];
     const stocks=issuers.filter(c=>c.group===focus);
     const showFunds=focus&&!state.directions;
     const bins=supply?[]:sources(focus,state);
-    const edges=supply?neighbors(focus):[];
+    const edges=supply&&company?neighbors(focus):[];
     const value=(id:string)=>state.totals.get(id);
-    const h=Math.max(scroll.clientHeight,rows.length*(focus?49:43),bins.length*(narrow?97:117),
+    const h=Math.max(scroll.clientHeight,rows.length*(focus?49:43),overview.length*(narrow?55:focus?49:43),bins.length*(narrow?97:117),
       supply?Math.max(1,edges.filter(e=>e.a===focus).length,edges.filter(e=>e.b===focus).length)*95:stocks.length*46);
     board.style.height=h+'px';
     const left=w*(small ? .117 : .112),middle=w*(narrow ? .305 : .316);
@@ -57,10 +59,10 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
     function heading(x:number,text:string,start=false){
       heads.push(`<div class="${start?'start':''}" style="left:${x}px">${text}</div>`);
     }
-    function button(id:string,action:string,kind:string,x:number,y:number,html:string,title:string,style=''){
-      nodes.push(`<button class="neuron ${kind}" data-id="${esc(id)}" data-action="${action}" style="${pos(x,y)}${style}" aria-label="${esc(title)}">${html}</button>`);
+    function button(id:string,action:string,kind:string,x:number,y:number,html:string,title:string,style='',key=''){
+      nodes.push(`<button class="neuron ${kind}" data-id="${esc(id)}" ${key?'data-node="'+esc(key)+'"':''} data-action="${action}" style="${pos(x,y)}${style}" aria-label="${esc(title)}">${html}</button>`);
     }
-    function wire(a:string,b:string,x:number,y:number,bx:number,by:number,v:number|undefined,hint:string,edge?:Edge,twig=false){
+    function wire(a:string,b:string,x:number,y:number,bx:number,by:number,v:number|undefined,hint:string,edge?:SupplyEdge,twig=false){
       const index=lines.push({a,b,hint,edge})-1;
       const d=`M${x} ${y} C${x+(bx-x)*.51} ${y},${bx-(bx-x)*.51} ${by},${bx} ${by}`;
       const width=twig ? .85 : edge ? 1.25+Math.min(2,Math.sqrt(edge.record.coefficient)*5):1.05+Math.min(2,Math.sqrt(Math.abs(v??0)/1e8));
@@ -83,7 +85,48 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
         `<i>${symbol}</i><span>${sub}${amount(bin.total)}${count}</span>`,bin.id+' · '+format(bin.total));
       return y;
     });
-    if(!company){
+    if(overview.length){
+      const side=w*(small ? .236 : narrow ? .226 : .205);
+      const half=Math.min(w*(narrow ? .145 : .125),focus?114:98);
+      const mid=w/2-half;
+      heading(side*.58,'Suppliers');
+      heading(w/2,focus?'Industries':'Sectors');
+      heading(w-side*.58,'Buyers');
+      const at=(i:number)=>center(i,overview.length,h);
+      function node(id:string,role:'supplier'|'core'|'buyer',x:number,y:number,hasBuyer=false){
+        const v=value(id),main=role==='core';
+        const label=focus?caption(id):small&&id==='Communication Services'?'Comms':shortSector[id]??id;
+        const status=v===0&&narrow?'Unchanged':flowLabel(v);
+        button(id,'open',`chain-node ${role} ${focus?'industry':''} ${color(v)}`,x,y,
+          `<i>${main&&!focus?icon(id):''}</i><span><em>${esc(label)}</em><strong>${status}</strong></span>${hasBuyer?'<b></b>':''}`,
+          id+' · '+flowLabel(v),`width:${main?2*half:side-8}px`,main?'':role+':'+id);
+      }
+      overview.forEach(({id,buyer},i)=>node(id,'core',mid,at(i),!!buyer));
+      for(const role of ['supplier','buyer'] as const){
+        const upstream=role==='supplier',px=upstream?side:w-side;
+        // Place a shared partner near the mean position of the rows it connects to.
+        const partners=new Map<string,{i:number;edge:SupplyEdge}[]>();
+        overview.forEach((row,i)=>{
+          const edge=row[role];
+          if(!edge)return;
+          const id=upstream?edge.a:edge.b;
+          if(!partners.has(id))partners.set(id,[]);
+          partners.get(id)!.push({i,edge});
+        });
+        const ordered=[...partners].map(([id,connections])=>({
+          id,connections,mean:connections.reduce((n,c)=>n+c.i,0)/connections.length
+        })).sort((a,b)=>a.mean-b.mean);
+        ordered.forEach(({id,connections},j)=>{
+          const py=center(j,ordered.length,h),key=role+':'+id;
+          node(id,role,px,py);
+          for(const {i,edge} of connections){
+            const hint=edge.a+' → '+edge.b+' · '+percent(edge.record.coefficient)+' of buyer output';
+            if(upstream)wire(key,edge.b,px,py,mid,at(i),undefined,hint,{...edge});
+            else wire(edge.a,key,w-mid,at(i),px,py,undefined,hint,{...edge});
+          }
+        });
+      }
+    }else if(!company){
       const end=w*(small ? .635 : narrow ? .577 : .558);
       const start=end+w*(small ? .095 : .075);
       const lead=w*(narrow ? .806 : .818);
@@ -171,10 +214,10 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
     if(el===hover)return;
     if(!el){if(hover)clear();return;}
     hover=el;
-    const line=Number(el.dataset.line??-1),id=el.dataset.id??'';
+    const line=Number(el.dataset.line??-1),id=el.dataset.node??el.dataset.id??'';
     const hint=line>=0?lines[line].hint:el.getAttribute('aria-label')??'';
     highlight(id,line);
-    tip.hidden=!(line>=0||el.matches('.dot,.industry,.peer,.stock'));
+    tip.hidden=!(line>=0||el.matches('.dot,.industry,.peer,.stock,.chain-node'));
     if(tip.hidden)return;
     tip.textContent=hint;
     const y=e.clientY-$('main').getBoundingClientRect().top;
@@ -200,7 +243,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
       state=next;focus=id;supply=chain;selected='';hover=null;tip.hidden=true;
       scroll.scrollTop=0;draw();
     },
-    mark(id='',edge?:Edge){
+    mark(id='',edge?:SupplyEdge){
       selected=id;highlight(id,edge?lines.findIndex(l=>l.edge===edge):-1);
     }
   };

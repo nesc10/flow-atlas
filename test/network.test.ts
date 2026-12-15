@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { codes, connection, listings, output } from '../src/economy.ts';
-import { industries, sources, breakdown, neighbors, rankedInputs } from '../src/network.ts';
+import { industries, sources, breakdown, neighbors, rankedInputs, supplyOverview } from '../src/network.ts';
 import { closeTime, estimate, groups, sectors, inWindow, net, issuers, type Fund } from '../src/flows.ts';
 import data from '../src/data/flows.json' with {type:'json'};
 
@@ -28,6 +28,48 @@ test('One overview node per S&P 500 group, including diversified companies and d
   assert.deepEqual(industries.map(n=>n.id).sort(),groups);
   for(const s of listings) assert(industries.some(n=>n.id===s.group&&n.cluster===s.sector));
   assert(industries.every(n=>!n.code||codes.includes(n.code)));
+});
+
+test('Supply and ETF views keep the same rows across the index, all sectors and both windows',()=>{
+  for(const state of [flows,estimate(funds,at,false,5),estimate(funds,at+86400000)]){
+    for(const sector of ['',...sectors]){
+      const rows=supplyOverview(sector,state);
+      assert.deepEqual(rows.map(r=>r.id),breakdown(sector,state).map(r=>r.id));
+      for(const {id,supplier,buyer} of rows){
+        if(!sector)assert(supplier&&buyer);
+        if(supplier)assert.equal(supplier.b,id);
+        if(buyer)assert.equal(buyer.a,id);
+        if(sector){
+          const edges=neighbors(id);
+          assert.deepEqual(supplier,edges.find(e=>e.b===id));
+          assert.deepEqual(buyer,edges.find(e=>e.a===id));
+        }
+      }
+    }
+  }
+});
+
+test('Sector links count each uniquely mapped activity pair once and use mapped buyer output',()=>{
+  const owners=(code:string)=>new Set(industries.filter(i=>i.code===code).map(i=>i.cluster));
+  for(const row of supplyOverview('',flows)){
+    for(const edge of [row.supplier,row.buyer]){
+      assert(edge&&'buyerOutput' in edge.record);
+      const {a,b,record}=edge;
+      assert.notEqual(a,b);
+      const buyers=codes.filter(c=>owners(c).size===1&&owners(c).has(b));
+      assert.equal(record.buyerOutput,buyers.reduce((s,c)=>s+(output[c]??0),0));
+      const pairs=new Set<string>();
+      for(const r of record.activities){
+        assert.deepEqual(owners(r.supplier),new Set([a]));
+        assert.deepEqual(owners(r.buyer),new Set([b]));
+        assert.deepEqual(r,connection(r.supplier,r.buyer));
+        pairs.add(r.supplier+'|'+r.buyer);
+      }
+      assert.equal(pairs.size,record.activities.length);
+      assert.equal(record.value,record.activities.reduce((s,r)=>s+r.value,0));
+      assert.equal(record.coefficient,record.value/record.buyerOutput);
+    }
+  }
 });
 
 test('Every visible production link is backed by a BEA observation',()=>{

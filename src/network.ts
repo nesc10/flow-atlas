@@ -1,8 +1,13 @@
 import { activities } from './activities.ts';
-import { codes, connection, type Link } from './economy.ts';
+import { codes, connection, output, type Link } from './economy.ts';
 import { groups, issuers, sectorOf, sectors, type Estimate } from './flows.ts';
 
 export interface Edge {a:string;b:string;record:Link}
+export interface SectorEdge {
+  a:string;b:string;
+  record:{value:number;coefficient:number;buyerOutput:number;activities:Link[]};
+}
+export type SupplyEdge=Edge|SectorEdge;
 export const industries=groups.map(id=>({id,code:activities[id]?.[0],cluster:sectorOf[id]}));
 
 // A product may span several equity groups. Do not replicate its national
@@ -45,6 +50,40 @@ export function neighbors(group:string){
     }
   }
   return edges;
+}
+
+// A BEA activity is counted once. Exclude activities shared by different GICS sectors.
+function sectorLinks(){
+  const mapped=new Map<string,Set<string>>();
+  for(const {code,cluster} of industries){
+    if(!code)continue;
+    if(!mapped.has(code))mapped.set(code,new Set());
+    mapped.get(code)!.add(cluster);
+  }
+  const bySector=new Map(sectors.map(s=>[s,[...mapped].filter(([,set])=>set.size===1&&set.has(s)).map(([code])=>code)]));
+  const edges:SectorEdge[]=[];
+  for(const [b,buyers] of bySector){
+    const buyerOutput=buyers.reduce((sum,code)=>sum+(output[code]??0),0);
+    if(!buyerOutput)continue;
+    for(const [a,suppliers] of bySector){
+      if(a===b)continue;
+      const activities=suppliers.flatMap(s=>buyers.map(t=>connection(s,t))).filter((r):r is Link=>!!r);
+      if(!activities.length)continue;
+      activities.sort((x,y)=>y.value-x.value);
+      const value=activities.reduce((sum,r)=>sum+r.value,0);
+      edges.push({a,b,record:{value,coefficient:value/buyerOutput,buyerOutput,activities}});
+    }
+  }
+  return edges.sort((x,y)=>y.record.value-x.record.value);
+}
+
+// Keep the same center rows as ETF flows. Show one leading relationship per side.
+export function supplyOverview(sector:string,state:Estimate){
+  const links=sector?[]:sectorLinks();
+  return breakdown(sector,state).map(({id})=>{
+    const edges:SupplyEdge[]=sector?neighbors(id):links;
+    return {id,supplier:edges.find(e=>e.b===id),buyer:edges.find(e=>e.a===id)};
+  });
 }
 
 export const shortSector:Record<string,string>={
