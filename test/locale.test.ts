@@ -2,7 +2,23 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sectors } from '../src/flows.ts';
 import { dateLabel, label, setLanguage, zhName } from '../src/locale.ts';
-import { flowLabel, format } from '../src/text.ts';
+import { topPartners } from '../src/network.ts';
+import { displayLinks, flowLabel, format } from '../src/text.ts';
+
+test('The map keeps the selected links and lists each side by localized name',()=>{
+  const {suppliers,buyers}=topPartners('Steel');
+  try{
+    for(const zh of [false,true]){
+      setLanguage(zh);
+      const links=displayLinks('Steel');
+      assert.deepEqual(new Set(links),new Set([...suppliers,...buyers]));
+      for(const key of ['a','b'] as const){
+        const peers=links.filter(e=>e[key]!=='Steel').map(e=>label(e[key]));
+        assert.deepEqual(peers,[...peers].sort((a,b)=>a.localeCompare(b,zh?'zh-CN':'en')));
+      }
+    }
+  }finally{setLanguage(false);}
+});
 
 test('Translate sectors and industries without changing the underlying names',()=>{
   assert.equal(label('Real Estate'),'Real Estate');

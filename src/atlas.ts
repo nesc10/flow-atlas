@@ -1,10 +1,10 @@
-import { asOf, revision, listings, names, output, useURL } from './economy.ts';
+import { asOf, revision, listings, names, useURL } from './economy.ts';
 import { estimate, groups, net, holdingsURL, issuers, navURL, sectorOf, sectors, type Estimate, type Fund } from './flows.ts';
-import { industries, neighbors, rankedInputs, shortSector, sources, type SupplyEdge } from './network.ts';
+import { directInputs, industries, partnerLimit, shortSector, sources, supplyPartners, type SupplyEdge } from './network.ts';
 import { publishedEstimate, type Published } from './published.ts';
 import { chinese, dateLabel, label, setLanguage, t, zhName } from './locale.ts';
 import { scene } from './scene.ts';
-import { color, flowLabel, format, escape as esc } from './text.ts';
+import { color, displayLinks, flowLabel, format, escape as esc } from './text.ts';
 
 const $=(id:string)=>document.getElementById(id)!;
 const report=$('report') as HTMLDialogElement;
@@ -25,7 +25,8 @@ let supply=false;
 const value=(id:string)=>state.totals.get(id);
 const amount=(n?:number)=>`<b class="amount ${color(n)}">${format(n)}</b>`;
 const link=(url:string,name:string)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} ↗</a>`;
-const rate=(r:number)=>r<.0001?'&lt;0.01%':(r*100).toFixed(2)+'%';
+const historicalLinks=()=>t('Historical links · BEA 2017','历史上下游关系 · BEA 2017');
+const supplyNote=()=>t('Blue lines point from suppliers to buyers based on the 2017 BEA use table. They cannot confirm current purchases or company contracts. The selected dates apply only to ETF flow estimates on the nodes.','蓝线依据美国经济分析局 2017 年投入产出表，从上游指向下游。历史关系无法证明当前采购情况或具体公司的供货合同。所选日期仅适用于节点上的 ETF 资金流估算。');
 const shortDate=()=>dateLabel(state.session,state.days===5?(published?.weekStart??data[0]?.history[4].date):undefined);
 const scope=()=>selected?label(selected):t('S&P 500','标普 500');
 const netAmount=()=>{
@@ -85,8 +86,9 @@ function apiLink(params:Record<string,string>,route='flows'){
   return link(url,t('View JSON','查看 JSON'));
 }
 
-function select(id:string,action:string){
+function select(id:string,action:string,key?:string){
   if(action==='history'){setPeriod(1,true);return;}
+  if(action==='partners'){showPartners(id,key);return;}
   if(action==='bucket'){
     reopen=()=>select(id,action);
     const bin=sources(selected,state).find(b=>b.id===id)!;
@@ -123,6 +125,27 @@ function select(id:string,action:string){
   }
   choose(id);
 }
+function showPartners(id:string,key=id){
+  const {suppliers,buyers}=supplyPartners(id);
+  const sector=sectors.includes(id),center=selected===id;
+  const drill=sector?t('Explore industries','查看细分行业'):center?t('Industry details','行业详情'):t('Explore industry','查看行业图谱');
+  function column(up:boolean){
+    const peer=(e:SupplyEdge)=>up?e.a:e.b;
+    const ids=(up?suppliers:buyers).map(peer);
+    const featured=new Set(ids.slice(0,partnerLimit));
+    ids.sort((a,b)=>Number(featured.has(b))-Number(featured.has(a))||label(a).localeCompare(label(b),chinese?'zh-CN':'en'));
+    return `<section><h3>${label(up?'Suppliers':'Buyers')} <b>${ids.length}</b></h3>
+      ${ids.map(other=>`<button class="row${featured.has(other)?' featured':''}" data-group="${esc(other)}">${esc(label(other))}</button>`).join('')||
+        `<p>${t('No mapped links','暂无映射关系')}</p>`}</section>`;
+  }
+  reopen=()=>showPartners(id,key);
+  panel.hidden=false;chart.mark(key);panel.scrollTop=0;
+  detail.innerHTML=`<h3>${t('All mapped links · BEA 2017','全部上下游 · BEA 2017')}</h3>
+    <h2>${esc(label(id))}</h2>
+    <div class="partner-actions"><button ${center?'data-details':'data-group'}="${esc(id)}">${drill} →</button>
+      ${suppliers.length||buyers.length?'<span class="featured">Top 3</span>':''}</div>
+    <div class="partners">${column(true)}${column(false)}</div>`;
+}
 function historyTable(f:Fund){
   return `<table><thead><tr><th>${t('Close','收盘日')}</th><th>${t('Shares','流通份额')}</th><th>${t('NAV','净值')}</th></tr></thead><tbody>${f.history.map(d=>
     `<tr><td>${d.date.slice(5)}</td><td>${d.shares.toLocaleString('en-US')}</td><td>$${d.nav.toFixed(4)}</td></tr>`
@@ -133,26 +156,21 @@ function choose(id='',edge?:SupplyEdge){
   chart.mark(id,edge);
   panel.hidden=!id&&!edge;
   if(panel.hidden)return;
-  if(edge?.record){
+  if(edge){
     const r=edge.record;
-    const sectorLink='buyerOutput' in r;
-    const total=sectorLink?r.buyerOutput:output[r.buyer];
-    const usd=(v:number)=>t('$'+v.toLocaleString('en-US')+'M',v.toLocaleString('zh-CN')+' 百万美元');
-    detail.innerHTML=`<h3>${sectorLink?t('Sector inputs','板块投入'):t('Industry inputs','行业投入')} · BEA 2017</h3>
+    detail.innerHTML=`<h3>${historicalLinks()}</h3>
       <h2>${esc(label(edge.a))} → ${esc(label(edge.b))}</h2>
-      <b class="ratio">${rate(r.coefficient)}</b> ${t('of mapped buyer output','占对应采购方总产出')}
-      <p>${t('Inputs','投入金额')} ${usd(r.value)}<br>${t('Buyer output','采购方总产出')} ${usd(total)}</p>
-      ${sectorLink?`<details><summary>${t('Mapped inputs','投入明细')} (${r.activities.length})</summary>
-        ${r.activities.map(a=>`<div class="row"><span>${esc(names[a.supplier])} → ${esc(names[a.buyer])}</span><b>${usd(a.value)}</b></div>`).join('')}</details>`:
+      <p>${supplyNote()}</p>
+      ${'activities' in r?`<details><summary>${t('Mapped activities','对应生产活动')}</summary>
+        ${r.activities.map(a=>names[a.supplier]+' → '+names[a.buyer]).sort().map(pair=>`<div class="row">${esc(pair)}</div>`).join('')}</details>`:
         `<p>${esc(names[r.supplier])} → ${esc(names[r.buyer])}</p>`}
-      <p>${t('US industry estimates. Actual purchases by individual companies may differ.','美国行业层面的统计估算，具体公司的采购情况可能不同。')}</p>
-      ${link(useURL,t('BEA use table','BEA 投入产出表'))}<h3>${label(sectorLink?'Sectors':'Industries')}</h3>${row(edge.a)}${row(edge.b)}`;
+      ${link(useURL,t('BEA use table, 2017','BEA 投入产出表，2017'))}
+      <h3>${label('ETF flows')} · ${shortDate()}</h3>${row(edge.a)}${row(edge.b)}`;
   }else if(id){
     const company=issuers.find(c=>c.cik===id);
     const group=industries.find(n=>n.id===id);
     const entries=state.details.get(id)??[];
-    const upstream=group?.code?rankedInputs(group.code):[];
-    const direct=group?neighbors(id):[];
+    const direct=group?displayLinks(id):[];
     const zero=value(id)===0;
     const unchanged=entries.every(e=>e.fund.history.slice(0,state.days).every(d=>d.shares===e.fund.history[state.days].shares));
     detail.innerHTML=`${company?`<h3>${company.tickers.join(' / ')} · ${esc(label(company.group))}</h3>`:''}
@@ -168,13 +186,13 @@ function choose(id='',edge?:SupplyEdge){
       ).join('')}<p>${t('Change in ETF shares × closing NAV × matched weight','ETF 份额变化 × 收盘净值 × 匹配权重')}</p></details>`:''}
       ${published&&state.directions?.[id]?.length?`<h3>${t('ETF allocations','ETF 资金分配')}</h3>${state.directions[id].map(flow=>
         `<div class="row">${label(flow===0?'Unchanged':flow>0?'Inflow':'Outflow')}${amount(flow)}</div>`).join('')}`:''}
-      ${group?.code?`<p>${t("BEA 2017 proxy","BEA 2017 对应生产活动")} · ${esc(names[group.code])}</p>
+      ${group?.code?`<h3>${historicalLinks()}</h3><p>${t('Activity proxy','对应生产活动')} · ${esc(names[group.code])}</p>
         ${[true,false].map(up=>{
           const links=direct.filter(e=>up?e.b===id:e.a===id);
-          return links.length?`<details><summary>${label(up?'Suppliers':'Buyers')}</summary>
-            ${links.map(e=>`<button class="row" data-group="${esc(up?e.a:e.b)}"><span>${esc(label(up?e.a:e.b))}</span><b>${rate(e.record.coefficient)}</b></button>`).join('')}</details>`:'';
-        }).join('')}<details><summary>${t("Direct inputs","直接投入")} · BEA 2017</summary><p>${t("Activity proxy","对应生产活动")} · ${esc(names[group.code])}</p>
-        ${upstream.map((r,i)=>`<div class="row"><span>${i+1}. ${esc(names[r.supplier])}</span><b>${rate(r.coefficient)}</b></div>`).join('')}
+          return links.length?`<details><summary>${label(up?'Suppliers':'Buyers')} · Top 3</summary>
+            ${links.map(e=>`<button class="row" data-group="${esc(up?e.a:e.b)}">${esc(label(up?e.a:e.b))}</button>`).join('')}</details>`:'';
+        }).join('')}<details><summary>${t("Direct inputs","直接投入")} · BEA 2017</summary>
+        ${directInputs(group.code).map(name=>`<div class="row">${esc(name)}</div>`).join('')}
         ${link(useURL,t('BEA use table','BEA 投入产出表'))}</details>`:group?`<p>${t('No single production proxy for this group.','该行业业务多元，无法对应单一生产活动。')}</p>`:''}
       ${sectors.includes(id)?ranked(groups.filter(g=>sectorOf[g]===id)).map(row).join(''):''}
       ${group?'<h3>'+label('Companies')+'</h3>'+issuers.filter(c=>c.group===id).map(c=>`<button class="row" data-issuer="${c.cik}"><span>${esc(c.name)}</span>${amount(value(c.cik))}</button>`).join(''):''}`;
@@ -208,9 +226,9 @@ function show(id='',chain=supply){
   $('period').classList.toggle('preliminary',preliminary);
   $('period').textContent=active?(preliminary?t('Prelim · ','初估 · '):archive?t('Last close · ','最近收盘 · '):'')+shortDate():t('No close in 24h','24 小时内无收盘');
   $('period').title=t('View dates and data sources','查看日期与数据来源');
-  $('net').innerHTML=`<span>${t('Net','净额')}</span>${amount(netAmount())}`;
+  $('net').innerHTML=`<span>${supply?t('ETF net','ETF 净额'):t('Net','净额')}</span>${amount(netAmount())}`;
   $('net').title=scope()+' · '+t('Estimated net ETF flow','ETF 净流量估算');
-  $('source').textContent=supply?t('BEA 2017 · Input / output','BEA 2017 · 投入产出'):t('ETF estimates · USD','ETF 估算 · 美元');
+  $('source').innerHTML=supply?`<span>${historicalLinks()}</span>${t('Nodes · ETF estimates (USD)','节点 · ETF 资金流估算（美元）')}`:t('ETF estimates · USD','ETF 估算 · 美元');
   $('toolbar').classList.toggle('focused',!!sector);
   chart.build(state,id,supply);
 }
@@ -250,6 +268,7 @@ menu.onclick=e=>{
 $('close').onclick=()=>choose();
 detail.onclick=e=>{
   const d=(e.target as Element).closest('button')?.dataset;
+  if(d?.details)choose(d.details);
   if(d?.group)pickGroup(d.group);
   if(d?.issuer)pickIssuer(d.issuer);
 };
@@ -282,6 +301,7 @@ function method(){
       ${!positives.length&&!negatives.length?`<p>${netAmount()===0?t('All matched estimates are zero.','所有匹配的估算净额均为零。'):t('No matched holdings.','未匹配到持仓。')}</p>`:''}`:
       `<p>${t('No closing observation in the last 24 hours.','过去 24 小时内没有可用的收盘记录。')}</p>`}
     ${!active||archive?`<button id="archive">${archive?t('Use rolling 24h','返回滚动 24 小时'):t('Show last close · ','查看最近收盘 · ')+shortDate()}</button>`:''}
+    ${supply?`<h3>${historicalLinks()}</h3><p>${supplyNote()}</p>`:''}
     ${current?`<p>${current} · ${link('/api/v1',t('API examples','API 示例'))}</p>`:''}
     <details class="method-info"><summary>${t('How estimates work','如何计算资金流')}</summary>
     <p>${t('Change in ETF shares outstanding × closing NAV × holding weight. Returns and trading volume are excluded.','ETF 流通份额变化 × 收盘净值 × 持仓权重。计算不使用股价涨跌或成交量。')}</p>
@@ -303,8 +323,8 @@ $('legend').onclick=()=>{
     <p><b class="flat amount">${t('Solid gray · $0 · Unchanged','实心灰点 · $0 · 持平')}</b><br>${t('A matched estimate sums to zero. Prices can still move.','已有持仓数据，估算净额为零。股价仍可能变动。')}</p>
     <p><b>${t('Hollow dashed ring · No data','虚线空心圈 · 无数据')}</b><br>${t('No eligible close or matched holding.','缺少有效收盘记录或匹配持仓。')}</p>
     <h3>${label('ETF flows')}</h3><p>${t('Larger dots indicate larger absolute estimates. The last column shows the largest mover in each row. Green pulses move toward holdings and red pulses return toward funds.','圆点越大，资金流估算的绝对值越大。最右列显示每行变动最大的对象。绿色脉冲流向持仓，红色脉冲反向流回基金。')}</p>
-    <h3>${label('Supply chain')}</h3><p>${t('Blue pulses move from suppliers to buyers. Sectors show the largest mapped input and customer by dollar value. Industry links are ranked by input share.','蓝色脉冲从供应方流向采购方。板块总览按投入金额展示主要上下游，行业关系按投入占比排序。')}</p>
-    <p>${t('Links use the 2017 BEA use table. Percentages divide inputs by mapped buyer output. Node colors reflect the selected ETF window.','连线来自美国经济分析局 2017 年投入产出表，百分比表示投入占采购方总产出的比例。节点颜色反映所选周期的 ETF 资金流。')}</p>`;
+    <h3>${historicalLinks()}</h3><p>${supplyNote()}</p>
+    <p>${t('Each center node shows up to three suppliers and three buyers. Selection uses 2017 input values for sectors and input shares for industries. Hover over a node to highlight its links. Select it to see all mapped suppliers and buyers.','每个中心节点最多展示三个上游和三个下游。板块按 2017 年投入金额筛选，细分行业按历史投入占比筛选。悬浮在节点上可高亮相关连线，点击可查看全部已映射的上下游。')}</p>`;
   report.showModal();report.scrollTop=0;
 };
 $('net').onclick=$('period').onclick=$('info').onclick=$('source').onclick=()=>{

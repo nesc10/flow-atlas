@@ -1,5 +1,5 @@
 import { activities } from './activities.ts';
-import { codes, connection, output, type Link } from './economy.ts';
+import { codes, connection, names, output, type Link } from './economy.ts';
 import { groups, issuers, sectorOf, sectors, type Estimate } from './flows.ts';
 
 export interface Edge {a:string;b:string;record:Link}
@@ -27,29 +27,36 @@ for(const code of codes){
 }
 delete representative['2122A0']; // Multiple ores including iron, gold and silver.
 
-export function rankedInputs(buyer:string){
-  return codes.map(c=>connection(c,buyer)).filter((r):r is Link=>!!r).sort((a,b)=>b.value-a.value);
+export function directInputs(buyer:string){
+  return codes.filter(c=>connection(c,buyer)).map(c=>names[c]).sort((a,b)=>a.localeCompare(b,'en'));
 }
-// Keep the exact BEA record even when several industries use the same activity.
-export function neighbors(group:string){
+// A supplier may also be a buyer. Keep both directions for the map and the full lists.
+function industryPartners(group:string){
   const code=activities[group]?.[0];
-  const edges:Edge[]=[];
-  if(!code)return edges;
-  for(const upstream of [true,false]){
-    const links:Edge[]=[];
-    for(const [other,id] of Object.entries(representative)){
-      const record=upstream?connection(other,code):connection(code,other);
-      if(!record||id===group||!sectorOf[id])continue;
-      links.push({a:upstream?id:group,b:upstream?group:id,record});
-    }
-    let count=0;
-    for(const link of links.sort((a,b)=>b.record.coefficient-a.record.coefficient)){
-      if(edges.some(e=>e.a===link.b && e.b===link.a || e.a===link.a && e.b===link.b))continue;
-      edges.push(link);
-      if(++count===5)break;
-    }
+  const suppliers:Edge[]=[],buyers:Edge[]=[];
+  if(code)for(const [other,id] of Object.entries(representative)){
+    if(id===group||!sectorOf[id])continue;
+    const input=connection(other,code),sale=connection(code,other);
+    if(input)suppliers.push({a:id,b:group,record:input});
+    if(sale)buyers.push({a:group,b:id,record:sale});
   }
-  return edges;
+  // Multiple activities can represent one peer. Keep its strongest record on each side.
+  function ranked(links:Edge[],key:'a'|'b'){
+    const seen=new Set<string>();
+    return links.sort((x,y)=>y.record.coefficient-x.record.coefficient).filter(e=>{
+      if(seen.has(e[key]))return false;
+      seen.add(e[key]);
+      return true;
+    });
+  }
+  return {suppliers:ranked(suppliers,'a'),buyers:ranked(buyers,'b')};
+}
+
+// Preserve the v1 industry endpoint's five-per-side sample and upstream priority.
+export function neighbors(group:string){
+  const {suppliers,buyers}=industryPartners(group);
+  const inputs=suppliers.slice(0,5);
+  return [...inputs,...buyers.filter(b=>!inputs.some(s=>s.a===b.b)).slice(0,5)];
 }
 
 // A BEA activity is counted once. Exclude activities shared by different GICS sectors.
@@ -77,13 +84,20 @@ function sectorLinks(){
   return edges.sort((x,y)=>y.record.value-x.record.value);
 }
 
-// Keep the same center rows as ETF flows. Show one leading relationship per side.
+const sectorEdges=sectorLinks();
+export function supplyPartners(id:string):{suppliers:SupplyEdge[];buyers:SupplyEdge[]}{
+  if(sectorOf[id])return industryPartners(id);
+  return {suppliers:sectorEdges.filter(e=>e.b===id),buyers:sectorEdges.filter(e=>e.a===id)};
+}
+
+export const partnerLimit=3;
+export function topPartners(id:string){
+  const {suppliers,buyers}=supplyPartners(id);
+  return {suppliers:suppliers.slice(0,partnerLimit),buyers:buyers.slice(0,partnerLimit)};
+}
+
 export function supplyOverview(sector:string,state:Estimate){
-  const links=sector?[]:sectorLinks();
-  return breakdown(sector,state).map(({id})=>{
-    const edges:SupplyEdge[]=sector?neighbors(id):links;
-    return {id,supplier:edges.find(e=>e.b===id),buyer:edges.find(e=>e.a===id)};
-  });
+  return breakdown(sector,state).map(({id})=>({id,...topPartners(id)}));
 }
 
 export const shortSector:Record<string,string>={

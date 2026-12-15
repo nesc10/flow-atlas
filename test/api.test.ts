@@ -84,7 +84,14 @@ test('Supply overviews preserve the matching ETF scope and never pick a default 
     for(const row of body.results){
       const match=etf.results.find((f:Record<string,unknown>)=>f[key]===row[key]);
       assert.equal(row.flowUsd,match.flowUsd);
-      if(!sector)assert(row.supplier.sector&&row.buyer.sector);
+      assert.deepEqual(row.supplier,row.suppliers[0]??null);
+      assert.deepEqual(row.buyer,row.buyers[0]??null);
+      assert(row.suppliers.length<=3&&row.buyers.length<=3);
+      if(!sector){
+        assert.equal(row.suppliers.length,3);
+        assert.equal(row.buyers.length,3);
+        assert(row.supplier.sector&&row.buyer.sector);
+      }
     }
   }
   const expired=request('supply?level=sector',now+86400000).body;

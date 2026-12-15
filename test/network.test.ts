@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { codes, connection, listings, output } from '../src/economy.ts';
-import { industries, sources, breakdown, neighbors, rankedInputs, supplyOverview } from '../src/network.ts';
+import { codes, connection, listings, names, output } from '../src/economy.ts';
+import { industries, sources, breakdown, neighbors, directInputs, supplyOverview, supplyPartners, topPartners } from '../src/network.ts';
 import { closeTime, estimate, groups, sectors, inWindow, net, issuers, type Fund } from '../src/flows.ts';
 import data from '../src/data/flows.json' with {type:'json'};
 
@@ -35,24 +35,43 @@ test('Supply and ETF views keep the same rows across the index, all sectors and 
     for(const sector of ['',...sectors]){
       const rows=supplyOverview(sector,state);
       assert.deepEqual(rows.map(r=>r.id),breakdown(sector,state).map(r=>r.id));
-      for(const {id,supplier,buyer} of rows){
-        if(!sector)assert(supplier&&buyer);
-        if(supplier)assert.equal(supplier.b,id);
-        if(buyer)assert.equal(buyer.a,id);
-        if(sector){
-          const edges=neighbors(id);
-          assert.deepEqual(supplier,edges.find(e=>e.b===id));
-          assert.deepEqual(buyer,edges.find(e=>e.a===id));
-        }
+      for(const {id,suppliers,buyers} of rows){
+        const all=supplyPartners(id);
+        assert.deepEqual(suppliers,all.suppliers.slice(0,3));
+        assert.deepEqual(buyers,all.buyers.slice(0,3));
+        assert(suppliers.every(e=>e.b===id));
+        assert(buyers.every(e=>e.a===id));
+        if(!sector)assert(suppliers.length===3&&buyers.length===3);
       }
     }
   }
 });
 
+test('Materials shows Industrials on both sides, with the full network available beyond the top three',()=>{
+  const top=topPartners('Materials'),all=supplyPartners('Materials');
+  assert.deepEqual(top.suppliers.map(e=>e.a),['Energy','Utilities','Industrials']);
+  assert.deepEqual(top.buyers.map(e=>e.b),['Energy','Industrials','Consumer Staples']);
+  assert.equal(all.suppliers.length,10);
+  assert.equal(all.buyers.length,10);
+  assert(!topPartners('Industrials').suppliers.some(e=>e.a==='Materials'));
+  assert(supplyPartners('Industrials').suppliers.some(e=>e.a==='Materials'));
+  for(const group of groups){
+    const {suppliers,buyers}=supplyPartners(group);
+    for(const side of [suppliers,buyers]){
+      assert.equal(new Set(side.map(e=>e.a+'|'+e.b)).size,side.length);
+      assert(side.every((e,i)=>!i||e.record.coefficient<=side[i-1].record.coefficient));
+    }
+  }
+  const steel=supplyPartners('Steel');
+  assert(steel.suppliers.length>5&&steel.buyers.length>5);
+  assert(supplyPartners('Restaurants').suppliers.some(e=>e.a==='Wireless Telecommunication Services'));
+  assert.deepEqual(supplyPartners('Industrial Conglomerates'),{suppliers:[],buyers:[]});
+});
+
 test('Sector links count each uniquely mapped activity pair once and use mapped buyer output',()=>{
   const owners=(code:string)=>new Set(industries.filter(i=>i.code===code).map(i=>i.cluster));
   for(const row of supplyOverview('',flows)){
-    for(const edge of [row.supplier,row.buyer]){
+    for(const edge of [...row.suppliers,...row.buyers]){
       assert(edge&&'buyerOutput' in edge.record);
       const {a,b,record}=edge;
       assert.notEqual(a,b);
@@ -106,10 +125,12 @@ test('Zero issuance and missing observations stay distinct at all three levels',
     assert.equal(estimate([],at).totals.get(key),undefined);
   }
 });
-test('Restaurants and related service inputs retain their observed weights',()=>{
+test('Historical weights remain available for selection while direct inputs show names only',()=>{
   assert.equal(connection('518200','722211')?.coefficient,4402/317136);
   assert.equal(connection('517210','722211')?.coefficient,1096/317136);
-  assert(rankedInputs('722211').findIndex(e=>e.supplier==='31161A')<rankedInputs('722211').findIndex(e=>e.supplier==='518200'));
+  const inputs=directInputs('722211');
+  for(const code of ['31161A','518200','517210'])assert(inputs.includes(names[code]));
+  assert.deepEqual(inputs,[...inputs].sort((a,b)=>a.localeCompare(b,'en')));
   assert(!neighbors('Restaurants').some(e=>e.b==='Restaurants'&&e.record!.supplier==='517210'));
 });
 test('24h cutoff uses the US market close, including summer and early closes',()=>{

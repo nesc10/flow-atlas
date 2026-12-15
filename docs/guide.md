@@ -12,8 +12,8 @@ Follow the [first-run instructions](../README.md#run-locally), then open the [AP
 | [Materials](http://127.0.0.1:8732/api/v1/flows?level=industry&sector=Materials) | Industries in the Materials sector |
 | [Steel companies](http://127.0.0.1:8732/api/v1/flows?level=company&industry=Steel&window=5d) | Five-session estimates by issuer in Steel |
 | [NVDA](http://127.0.0.1:8732/api/v1/flows?ticker=NVDA&window=latest) | Latest closing estimate and per-fund contributions |
-| [S&P 500 supply chain](http://127.0.0.1:8732/api/v1/supply?level=sector) | All 11 sectors with their largest mapped cross-sector supplier and buyer by input value |
-| [Materials supply chain](http://127.0.0.1:8732/api/v1/supply?sector=Materials) | Each Materials industry and its leading upstream and downstream links by input share |
+| [S&P 500 supply chain](http://127.0.0.1:8732/api/v1/supply?level=sector) | All 11 sectors with up to three suppliers and buyers per side by 2017 cross-sector input value |
+| [Materials supply chain](http://127.0.0.1:8732/api/v1/supply?sector=Materials) | Each Materials industry and its upstream and downstream links selected by 2017 input share |
 | [Steel supply chain](http://127.0.0.1:8732/api/v1/supply?industry=Steel) | Direct suppliers and buyers, historical input ratios and ETF estimates |
 | [ETF snapshot](http://127.0.0.1:8732/api/v1/snapshot) | Matched weights and six daily observations per fund |
 
@@ -21,7 +21,9 @@ Follow the [first-run instructions](../README.md#run-locally), then open the [AP
 
 For flows and supply, `window=24h` is the default. Use `5d` for the latest five trading sessions or `latest` for the last known close regardless of age. Check `available`, `latestClose` and `closeUtc` before interpreting the numbers. A missing observation yields `flowUsd: null`. An observed zero yields `flowUsd: 0`. Each contribution includes the fund ticker, holdings date, weight in percentage points and signed estimated USD allocation.
 
-`/api/v1/supply` takes one scope selector. Use `level=sector` for the index, `sector=Materials` for a sector or `industry=Steel` for a single industry. Overview rows have a `supplier` and a `buyer`, each nullable. The industry view returns `suppliers` and `buyers` lists. The ratio `inputShareOfBuyerOutput` is a fraction, so 0.025 represents 2.5%. Production data remains available after an ETF observation expires. An industry without a production proxy returns a null activity and empty neighbor lists. The [API](../scripts/api.ts) and [visualization](../src/scene.ts) share the same estimate and industry mapping.
+`/api/v1/supply` takes one scope selector. Use `level=sector` for the index, `sector=Materials` for a sector or `industry=Steel` for a single industry. Each overview row returns up to three `suppliers` and three `buyers`. The existing `supplier` and `buyer` fields contain each list's first entry or null. The single-industry v1 endpoint retains its five-per-side sample, with upstream matches taking precedence. The map builds its full lists directly from the historical data. An industry without a production proxy returns a null activity and empty neighbor lists.
+
+The [local API](../scripts/api.ts) retains two historical fields for reproducibility. `inputUsdMillions` gives the input value in millions of dollars and `inputShareOfBuyerOutput` gives the fraction of buyer output. Both refer to `year: 2017` and remain available after an ETF observation expires. The selected `window` applies only to the ETF estimate in `flowUsd`. The [map](../src/scene.ts) omits historical amounts and percentages.
 
 ## Estimation windows
 
@@ -35,13 +37,13 @@ The effective observation time is the [NYSE close](https://www.nyse.com/trade/ho
 
 ## Production data
 
-The [2017 BEA use table](https://apps.bea.gov/industry/xls/io-annual/Use_SUT_Framework_2017_DET.xlsx) reports 402 commodity rows and 402 industry columns. Positive purchases across different codes with positive buyer output provide 43,940 eligible records. Divide each purchase by its buyer's basic-price output in row T018 to calculate input intensity. Read the [BEA definition of intermediate inputs](https://www.bea.gov/help/faq/185).
+**Supply chain** shows historical relationships derived from the [2017 BEA use table](https://apps.bea.gov/industry/xls/io-annual/Use_SUT_Framework_2017_DET.xlsx). Blue lines of equal width point from suppliers to buyers. These US industry records cannot establish present-day purchases or contracts between individual companies. Dates, colors and dollar figures on the nodes refer to ETF flow estimates for the selected window.
 
-**Supply chain** keeps the same scope, center rows and ETF window as **ETF flows**. At the index level the [network](../src/network.ts) counts each mapped BEA activity once and excludes activities shared by multiple sectors. It sums input values across distinct activity pairs and shows the largest external supplier and buyer for each sector. The denominator is gross output across the buyer sector's mapped activities. These national estimates cannot establish contracts between S&P 500 companies.
+The [network](../src/network.ts) selects representative links from 402 commodity rows and 402 industry columns. A positive purchase across different codes and positive buyer output are required, leaving 43,940 eligible records. See the [BEA definition of intermediate inputs](https://www.bea.gov/help/faq/185).
 
-Within a sector, each industry shows its leading supplier and buyer by input intensity where available. Open an industry for up to five links on each side. The map uses one representative endpoint per production category. An upstream match takes precedence when a pair trades in both directions.
+Each center node shows up to three suppliers and three buyers. The index overview selects links by total 2017 input value across distinct activity pairs. It counts each mapped activity once and excludes activities shared by multiple sectors. The API calculates each sector share using the combined output of the buyer sector's mapped activities. Industry links are selected by input value divided by the buyer's basic-price output in row T018.
 
-For example, US limited-service restaurants recorded $4,402 million of data processing and hosting and $1,096 million of wireless services against $317,136 million of gross output in 2017. Both remain inspectable in the direct input list. Select Restaurants, then the center, to inspect the full input list. The separate market estimate for restaurant stocks uses ETF positions.
+Hover over a node to highlight its direct links. Select any node for the full list of mapped suppliers and buyers. Blue dots mark the top three on each side. A peer appears once per direction and can appear on both sides. Choose **Explore industries** to open a sector and **Explore industry** to focus on one industry. Select its center node, then **Industry details → Direct inputs** for an alphabetical list of goods and services used in 2017.
 
 Each cloud build checks the [current S&P 500 list](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies) against [State Street SPY holdings](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx). The [membership check](../scripts/members.ts) requires 500 unique issuers in 11 sectors and verifies every stock symbol. Listing and sub-industry counts can change. Click the date in the map for the actual SPY date, current counts and Wikipedia revision. A mismatch stops deployment. [BEA activity mappings](../src/activities.ts) are editorial proxies. Industrial Conglomerates and Multi-Sector Holdings have market coverage without a single production proxy. The public data group copper with nickel, lead and zinc, and iron with gold, silver and other ores.
 

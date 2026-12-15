@@ -1,4 +1,12 @@
-import { chinese, t } from './locale.ts';
+import { chinese, label, t } from './locale.ts';
+import { topPartners, type SupplyEdge } from './network.ts';
+
+// Historical weights select the links. Display peers by name to avoid implying a current ranking.
+export function displayLinks(group:string){
+  const {suppliers,buyers}=topPartners(group);
+  const peer=(edge:SupplyEdge)=>label(edge.a===group?edge.b:edge.a);
+  return [...suppliers,...buyers].sort((a,b)=>peer(a).localeCompare(peer(b),chinese?'zh-CN':'en'));
+}
 
 export const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const color=(flow?:number)=>flow===undefined?'missing':flow>0?'positive':flow<0?'negative':'flat';

@@ -17,8 +17,8 @@ curl 'http://127.0.0.1:8732/api/v1/supply?industry=Steel&window=5d'
 | [材料板块](http://127.0.0.1:8732/api/v1/flows?level=industry&sector=Materials) | 材料板块下各细分行业的估算 |
 | [钢铁公司](http://127.0.0.1:8732/api/v1/flows?level=company&industry=Steel&window=5d) | 钢铁行业各公司近五个交易日的估算 |
 | [英伟达](http://127.0.0.1:8732/api/v1/flows?ticker=NVDA&window=latest) | 最近收盘的估算及各 ETF 的贡献 |
-| [标普 500 产业链](http://127.0.0.1:8732/api/v1/supply?level=sector) | 全部 11 个板块及各自按投入金额排名第一的跨板块供应方与采购方 |
-| [材料板块产业链](http://127.0.0.1:8732/api/v1/supply?sector=Materials) | 板块内各细分行业按投入占比排名第一的上下游关系 |
+| [标普 500 产业链](http://127.0.0.1:8732/api/v1/supply?level=sector) | 全部 11 个板块及按 2017 年投入金额选出的跨板块供应方与采购方 |
+| [材料板块产业链](http://127.0.0.1:8732/api/v1/supply?sector=Materials) | 板块内各细分行业按 2017 年投入占比选出的上下游关系 |
 | [钢铁产业链](http://127.0.0.1:8732/api/v1/supply?industry=Steel) | 直接供应商、采购方、历史投入占比及 ETF 估算 |
 | [ETF 快照](http://127.0.0.1:8732/api/v1/snapshot) | 各基金匹配到的持仓权重和最近六次收盘记录 |
 
@@ -26,9 +26,9 @@ curl 'http://127.0.0.1:8732/api/v1/supply?industry=Steel&window=5d'
 
 `/api/v1/flows` 的 `level` 可选 `sector`、`industry`、`company`，默认按板块汇总。按 `industry` 筛选时默认返回行业，按 `ticker` 筛选时返回公司。同一公司的多类股票合并计算。筛选值使用英文全名或股票代码，忽略大小写，空格和 `&` 需进行 URL 编码。
 
-`/api/v1/supply` 可选三种范围，每次指定一种。用 `level=sector` 看整个指数，用 `sector=Materials` 看板块，用 `industry=Steel` 看细分行业。前两种查询按行返回主要的 `supplier` 和 `buyer`，缺少映射时为 `null`。行业详情返回 `suppliers` 和 `buyers` 列表，每侧最多五项。
+`/api/v1/supply` 可选三种范围，每次指定一种。用 `level=sector` 看整个指数，用 `sector=Materials` 看板块，用 `industry=Steel` 看细分行业。前两种查询的每行包含 `suppliers` 和 `buyers`，每侧最多三项。`supplier` 和 `buyer` 保留对应列表的第一项，列表为空时为 `null`。单个行业的 v1 接口沿用每侧最多五项、双向关系优先保留上游的取样规则。图谱中的完整列表不受该接口限制。
 
-`inputUsdMillions` 以百万美元计，`inputShareOfBuyerOutput` 为投入占采购方总产出的比例，`0.025` 表示 2.5%。ETF 过期后仍可查产业关系。行业缺少对应的生产活动时，`activity` 为 `null`，上下游列表为空。
+本地 API 保留两个可供复核的历史字段。`inputUsdMillions` 为投入金额，单位为百万美元，`inputShareOfBuyerOutput` 为投入占采购方总产出的比例。两者均对应 `year: 2017`，与所选交易周期无关，地图中不显示这些数值。`window` 仅影响 ETF 估算值 `flowUsd`。ETF 数据过期后仍可查历史关系。行业缺少对应的生产活动时，`activity` 为 `null`，上下游列表为空。
 
 两个接口都支持 `window`。默认的 `24h` 只纳入过去 24 小时内的收盘，`latest` 取最近一次已核验的收盘，`5d` 汇总最近五个交易日。参数无效、重复或不兼容时返回 `400`，找不到对应行业、板块或公司时返回 `404`。详见[接口实现](../scripts/api.ts)。
 
@@ -51,7 +51,11 @@ curl 'http://127.0.0.1:8732/api/v1/supply?industry=Steel&window=5d'
 
 数据按[纽交所收盘时间](https://www.nyse.com/markets/hours-calendars)归属交易日，已纳入截至 2028 年公布的提前收盘日。[ETF 申赎可能以实物完成](https://www.ici.org/faqs/faqs_etfs)，这些估算无法还原个股实际交易、盘中资金去向或全市场净流量。股价涨跌和成交量不参与计算。
 
-切换到 **供应链** 时，中心列沿用 **ETF 资金流** 的板块或行业顺序及时间窗口。[标普 500 总览](../src/network.ts)按板块汇总美国经济分析局的行业投入金额，每种生产活动只计一次，排除跨板块归属不清的活动。每个板块展示金额最大的外部供应方和采购方，投入占比的分母是采购板块已映射活动的总产出。进入板块后，按投入占比展示各行业的主要上下游。蓝线反映美国行业关系，无法证明指数成分股之间的实际采购。
+**供应链** 中的等宽蓝线依据美国经济分析局 2017 年投入产出表，从上游指向下游。这些历史关系无法证明当前的采购情况或具体公司之间的供货合同。所选日期仅适用于节点上的 ETF 资金流估算，切换周期会更新节点颜色、金额和总览中心列顺序。
+
+[图谱](../src/network.ts)默认显示每个中心节点的前三个上游和前三个下游。指数总览按 2017 年跨板块投入金额筛选，每种生产活动只计一次，并排除跨板块归属不清的活动。API 中板块投入占比的分母为采购板块已映射活动的总产出。细分行业按当年投入占采购方总产出的比例筛选。
+
+悬浮在节点上可高亮直接相连的路径，点击任一节点可查看全部已映射的上下游。蓝点标记该节点每侧的前三项。同一对象在同一方向只列一次，双向关系会分别列在两侧。点击「查看细分行业」进入板块，点击「查看行业图谱」聚焦单个行业。选择行业中心节点后，可从「行业详情」查看历史直接投入清单。
 
 ## ETF 配置
 

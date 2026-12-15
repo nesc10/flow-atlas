@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-Explore estimated ETF flows across S&P 500 sectors, industries and companies. Trace suppliers and buyers on the same map.
+Explore estimated ETF flows across S&P 500 sectors, industries and companies alongside historical supply links from the 2017 BEA use table.
 
 ## Try it
 
@@ -10,9 +10,9 @@ Explore estimated ETF flows across S&P 500 sectors, industries and companies. Tr
 
 | ETF flows | Steel supply chain |
 | :---: | :---: |
-| ![Estimated net ETF flows across the 11 S&P 500 sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers with input shares](docs/images/steel-supply-chain.jpg) |
+| ![Estimated net ETF flows across the 11 S&P 500 sectors](docs/images/etf-flows.jpg) | ![Historical links to the steel industry with ETF flow estimates on the nodes](docs/images/steel-supply-chain.jpg) |
 
-Select **Materials → Steel → Supply chain** to explore suppliers and buyers. Press `/` to find a company.
+Select **Materials → Steel → Supply chain**. Each center node shows up to three historical links per side. Hover to highlight connections or select a node to see all mapped suppliers and buyers. The selected dates apply only to ETF estimates on the nodes. Press `/` to find a company.
 
 ## Run locally
 

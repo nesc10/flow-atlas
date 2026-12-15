@@ -50,13 +50,15 @@ export function query(url:URL,data:Fund[],now:number){
   const flow=(id:string)=>state.totals.get(id)??null;
   if(supply&&!industry){
     const key=sector?'industry':'sector';
-    const partner=(edge:SupplyEdge|undefined,side:'a'|'b')=>edge?{
+    const partner=(edge:SupplyEdge,side:'a'|'b')=>({
       [key]:edge[side],flowUsd:flow(edge[side]),inputUsdMillions:edge.record.value,
       inputShareOfBuyerOutput:edge.record.coefficient
-    }:null;
-    const results=supplyOverview(sector??'',state).map(({id,supplier,buyer})=>({
-      [key]:id,flowUsd:flow(id),supplier:partner(supplier,'a'),buyer:partner(buyer,'b')
-    }));
+    });
+    const results=supplyOverview(sector??'',state).map(({id,suppliers,buyers})=>{
+      const upstream=suppliers.map(e=>partner(e,'a')),downstream=buyers.map(e=>partner(e,'b'));
+      return {[key]:id,flowUsd:flow(id),supplier:upstream[0]??null,buyer:downstream[0]??null,
+        suppliers:upstream,buyers:downstream};
+    });
     return {status:200,body:{...meta,level:key,sector,source:useURL,year:2017,results}};
   }
   if(supply&&industry){
