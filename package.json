@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node scripts/serve.ts",
-    "build": "tsc --noEmit && esbuild src/atlas.ts --bundle --outfile=dist/atlas.js --target=es2022 --format=iife",
+    "build": "tsc --noEmit && esbuild src/local.ts --bundle --outfile=dist/atlas.js --target=es2022 --format=iife",
+    "build:demo": "node scripts/build-demo.ts",
     "snapshot": "node scripts/snapshot.ts",
     "test": "node --test test/*.test.ts",
     "refresh": "node scripts/refresh.ts"

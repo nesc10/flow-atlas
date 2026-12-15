@@ -1,6 +1,5 @@
-import snapshot from './data/flows.json' with {type:'json'};
 import { listings, names, output, useURL } from './economy.ts';
-import { estimate, funds, groups, net, holdingsURL, issuers, navURL, sectorOf, sectors, type Fund } from './flows.ts';
+import { closeTime, estimate, funds, groups, net, holdingsURL, issuers, navURL, sectorOf, sectors, type Estimate, type Fund } from './flows.ts';
 import { industries, neighbors, rankedInputs, shortSector, sources, type Edge } from './network.ts';
 import { scene } from './scene.ts';
 import { color, format, escape as esc } from './text.ts';
@@ -12,9 +11,11 @@ const menu=$('menu');
 const panel=$('panel');
 const detail=$('detail');
 const chart=scene(select,edge=>choose('',edge));
-let data=snapshot as Fund[];
+let data:Fund[];
+let demo=false;
 let archive=false;
-let state=estimate(data,Date.now());
+let state:Estimate;
+const observationTime=()=>demo?closeTime(data[0].date):Date.now();
 let selected='';
 let supply=false;
 const value=(id:string)=>state.totals.get(id);
@@ -26,7 +27,7 @@ const row=(g:string)=>`<button class="row" data-group="${esc(g)}"><span>${esc(g)
 const ranked=(names:string[])=>names.slice().sort((a,b)=>(value(b)??0)-(value(a)??0));
 
 function apiLink(params:Record<string,string>,route='flows'){
-  if(location.protocol==='file:')return '';
+  if(demo||location.protocol==='file:')return '';
   const window=archive?'latest':state.days===5?'5d':'24h';
   const url='/api/v1/'+route+'?'+new URLSearchParams({...params,window});
   return link(url,'View JSON');
@@ -49,7 +50,7 @@ function select(id:string,action:string){
         return `<details ${single?'open':''}><summary>${f.ticker} ${amount(allocated)}</summary>
           <p>ETF net issuance ${amount(net(f,state.days))} · matched weight ${weight.toFixed(2)}%</p>
           ${historyTable(f)}
-          ${link(navURL(f.ticker),'State Street NAV')} · ${link(holdingsURL(f.ticker),'Holdings')}</details>`;
+          ${demo?'Simulated fund':link(navURL(f.ticker),'State Street NAV')+' · '+link(holdingsURL(f.ticker),'Holdings')}</details>`;
       }).join('')}`;
     return;
   }
@@ -86,12 +87,12 @@ function choose(id='',edge?:Edge){
     const unchanged=entries.every(e=>e.fund.history.slice(0,state.days).every(d=>d.shares===e.fund.history[state.days].shares));
     detail.innerHTML=`${company?`<h3>${company.tickers.join(' / ')} · ${esc(company.group)}</h3>`:''}
       <h2>${esc(company?.name??id)}</h2>${amount(value(id))}
-      <p>${entries.length?(state.days===5?'5-session ETF estimate · ':'ETF estimate · ')+shortDate():'No ETF estimate in this window.'}</p>
+      <p>${entries.length?(demo?'Simulated ETF flow · ':state.days===5?'5-session ETF estimate · ':'ETF estimate · ')+shortDate():'No ETF estimate in this window.'}</p>
       ${apiLink(company?{ticker:company.tickers[0]}:group?{industry:id}:{sector:id})}
       ${zero?`<p>${unchanged?'Matched ETF shares outstanding did not change.':'Positive and negative estimates cancel out.'} Trading can still occur.</p>`:''}
       ${id==='Real Estate'?'<p>Equity real estate investment trusts (REITs) and real estate services, including offices, housing, data centers and warehouses.</p>':''}
       ${entries.length?`<details ${zero||company?'open':''}><summary>Fund contributions</summary>${entries.map(({fund:f,weight,flow})=>
-        `<div class="row">${link(navURL(f.ticker),f.ticker)} ${link(holdingsURL(f.ticker),weight.toFixed(3)+'%')} ${amount(flow)}</div>
+        `<div class="row">${demo?esc(f.ticker):link(navURL(f.ticker),f.ticker)} ${demo?weight.toFixed(3)+'%':link(holdingsURL(f.ticker),weight.toFixed(3)+'%')} ${amount(flow)}</div>
         <p class="calculation">${f.history[state.days].shares.toLocaleString('en-US')} → ${f.shares.toLocaleString('en-US')} shares</p>
         <p class="calculation">NAV $${f.history[state.days].nav.toFixed(4)} → $${f.nav.toFixed(4)}</p>`
       ).join('')}<p>Daily change in ETF shares × closing NAV × matched weight</p></details>`:''}
@@ -130,14 +131,14 @@ function show(id='',chain=false){
   $('chain').setAttribute('aria-pressed',String(supply));
   $('day').setAttribute('aria-pressed',String(!archive&&state.days===1));
   $('week').setAttribute('aria-pressed',String(state.days===5));
-  $('period').textContent=archive?'Last close · '+shortDate():state.included.length?shortDate():'No close in 24h';
+  $('period').textContent=demo?'Simulated flows':archive?'Last close · '+shortDate():state.included.length?shortDate():'No close in 24h';
   $('source').textContent=supply?'BEA 2017 · Input / output':'ETF estimates · USD';
   $('toolbar').classList.toggle('focused',!!sector);
   chart.build(state,id,supply);
 }
 function setPeriod(days:1|5,last=false){
   archive=last;
-  state=estimate(data,Date.now(),archive,days);
+  state=estimate(data,observationTime(),archive,days);
   show(selected,supply);
   if(report.open)method();
 }
@@ -188,20 +189,22 @@ function method(){
   const current=supply?apiLink({industry:selected},'supply'):
     !selected?apiLink({level:'sector'}):sectorOf[selected]?apiLink({level:'company',industry:selected}):
     apiLink({level:'industry',sector:selected});
-  $('method').innerHTML=`<h2 id="report-title">${archive?'Last close':state.days===5?'5 sessions':'24h'} · ETF estimates</h2>
-    <p>${active?shortDate()+' · US close · '+state.included.length+' ETFs':'No closing observation in the last 24 hours.'}</p>
+  $('method').innerHTML=`<h2 id="report-title">${demo?'Demo · '+(state.days===5?'5 sessions':'1 session'):archive?'Last close':state.days===5?'5 sessions':'24h'} · ETF estimates</h2>
+    ${demo?`<p>All fund holdings, share changes and dollar flows are simulated for the example ending ${shortDate()}. The S&amp;P 500 classifications and 2017 BEA production links use published data.</p>
+      <p>${link('https://github.com/nesc10/flow-atlas#run-locally','Run locally with issuer data')}</p>`:
+      `<p>${active?shortDate()+' · US close · '+state.included.length+' ETFs':'No closing observation in the last 24 hours.'}</p>`}
     ${current?`<p>${current} · ${link('/api/v1','API examples')}</p>`:''}
-    <p>Change in ETF shares outstanding × closing NAV × holding weight. The 24h window uses the US closing time. Stock returns and trading volume do not enter the calculation.</p>
+    <p>Change in ETF shares outstanding × closing NAV × holding weight. ${demo?'':'The 24h window uses the US closing time. '}Stock returns and trading volume do not enter the calculation.</p>
     <p>5D sums five daily estimates with the latest matched holdings held fixed. The date above is the final close.</p>
     <p>These estimates cannot establish intraday trades or transfers between industries.</p>
     ${!active||archive?`<button id="archive">${archive?'Use rolling 24h':'Show last close · '+shortDate()}</button>`:''}
     ${active?`<h3 class="positive">Largest estimated inflows</h3>${positives.map(row).join('')||'None'}
       <h3 class="negative">Largest estimated outflows</h3>${negatives.map(row).join('')||'None'}`:''}
     <details><summary>Sources &amp; dates</summary>
-    <p>${link(useURL,'BEA use table, 2017')} · ${link('https://www.ici.org/faqs/faqs_etfs','ETF mechanics')} · ${link('https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid=1390039731','Classification')}</p>
-    <p>State Street files update daily. The local snapshot uses the dates below.</p>
+    <p>${link(useURL,'BEA use table, 2017')} · ${link('https://www.ici.org/faqs/faqs_etfs','ETF mechanics')} · ${link('https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid=1390039731', 'Classification')} · ${link('https://github.com/nesc10/flow-atlas/blob/main/docs/guide.md#data-attribution','Data credits')}</p>
+    ${demo?'<p>Demo funds use fictional identifiers and weights.</p>':'<p>State Street files update daily. The local snapshot uses the dates below.</p>'}
     ${data.map(f=>`<details><summary>${f.ticker} ${amount(state.included.includes(f)?net(f,state.days):undefined)}</summary>${historyTable(f)}
-      ${link(navURL(f.ticker),'NAV history')} · ${link(holdingsURL(f.ticker),'Holdings '+f.held)}</details>`).join('')}</details>`;
+      ${demo?'':link(navURL(f.ticker),'NAV history')+' · '+link(holdingsURL(f.ticker),'Holdings '+f.held)}</details>`).join('')}</details>`;
   if($('archive')) $('archive').onclick=()=>{
     setPeriod(1,!archive);
   };
@@ -282,7 +285,18 @@ document.addEventListener('pointerdown',e=>{
   if(!(e.target as Element).closest('#menu,#sectors,#home'))toggleMenu(false);
   if(!(e.target as Element).closest('#finder,#lookup')) $('finder').hidden=true;
 });
-show();
+export function start(snapshot:Fund[],mode:'demo'|'local'){
+  data=snapshot;
+  demo=mode==='demo';
+  if(demo){
+    document.title='Flow Atlas · Interactive demo';
+    $('period').classList.add('demo');
+    $('day').textContent='1D';
+  }
+  state=estimate(data,observationTime());
+  show();
+  if(!demo)void checkSession();
+}
 
 // Keep the offline build functional. A refreshed local file supersedes the bundled snapshot.
 let etag='';
@@ -307,4 +321,3 @@ async function checkSession(){
   }
   setTimeout(checkSession,60000);
 }
-void checkSession();
