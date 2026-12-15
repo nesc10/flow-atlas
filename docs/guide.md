@@ -41,7 +41,11 @@ The [S&P 500 constituent list, revision 1390039731](https://en.wikipedia.org/w/i
 
 ## Refresh and rebuild
 
-Run `npm run refresh` to update local fund data. For an offline import, run `npm run refresh -- /path/to/files` with one `nav<ticker>.xlsx` and one `<ticker>.xlsx` per fund in lowercase. All 27 funds must agree on trading dates. If they update at different times, retry after the remaining funds publish. The app keeps the last complete snapshot while it checks for updates.
+Run `npm run refresh` once before the first local build, or anytime to force a full download. While `npm start` runs, the [server](../scripts/serve.ts) checks at startup and every 30 minutes even when no browser is open. It skips downloads until 19 hours after the saved US close. The [collector](../scripts/refresh.ts) checks XLK first and fetches the remaining workbooks only when a newer close appears. All 27 funds must agree on six session dates and pass the holdings checks before replacing the snapshot. A failed check keeps the previous file and the next check retries. An open page polls the local API every minute.
+
+The [public demo](https://nesc10.github.io/flow-atlas/) uses fixed, fictional fund examples. An offline `index.html` uses the snapshot bundled at build time. Neither downloads new fund data. Membership, industry mappings and BEA tables require separate review.
+
+For an offline import, run `npm run refresh -- /path/to/files` with one `nav<ticker>.xlsx` and one `<ticker>.xlsx` per fund in lowercase.
 
 Run `npm run build` to bundle the latest snapshot for offline use, then open `index.html`. Run `npm test` after importing the data. To rebuild the universe and production tables, see the [snapshot script](../scripts/snapshot.ts) and [source hashes](../src/data/sources.json). Check the date-specific assumptions before changing the universe.
 

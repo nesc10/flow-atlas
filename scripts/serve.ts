@@ -10,20 +10,6 @@ const files:Record<string,string>={
 };
 const snapshotPath='src/data/flows.json';
 let cache:{stamp:string;raw:Buffer;data:Fund[];etag:string}|undefined;
-let nextCheck=0;
-let updating=false;
-
-// Check one workbook first. A slow or failed update never blocks readers.
-function refresh(date:string){
-  const now=Date.now();
-  if(updating||now<nextCheck||now<closeTime(date)+19*3600000)return;
-  nextCheck=now+30*60000;
-  updating=true;
-  execFile(process.execPath,['scripts/refresh.ts','--after',date],{timeout:240000},error=>{
-    updating=false;
-    if(error)console.warn('Keeping the last verified snapshot.',error.message.slice(0,280));
-  });
-}
 
 async function snapshot(){
   try{
@@ -40,8 +26,21 @@ async function snapshot(){
   }catch(error){
     if(!cache)throw error;
   }
-  refresh(cache.data[0].date);
   return cache;
+}
+
+// Poll independently of browser visits. Each download times out before the next check.
+async function checkForUpdates(){
+  try{
+    const {data}=await snapshot();
+    const date=data[0].date;
+    if(Date.now()<closeTime(date)+19*3600000)return;
+    execFile(process.execPath,['scripts/refresh.ts','--after',date],{timeout:240000},error=>{
+      if(error)console.warn('Keeping the last verified snapshot.',error.message.slice(0,280));
+    });
+  }catch{
+    console.warn('No valid snapshot. Run npm run refresh to initialize local data.');
+  }
 }
 
 const port=Number(process.env.PORT??8732);
@@ -75,4 +74,8 @@ createServer(async(req,res)=>{
   }catch{
     res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Data unavailable'}));
   }
-}).listen(port,'127.0.0.1',()=>console.log('Flow Atlas running at http://127.0.0.1:'+port));
+}).listen(port,'127.0.0.1',()=>{
+  console.log('Flow Atlas running at http://127.0.0.1:'+port);
+  void checkForUpdates();
+  setInterval(checkForUpdates,30*60000).unref();
+});
