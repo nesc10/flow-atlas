@@ -142,7 +142,7 @@ function show(id='',chain=false){
   $('chain').setAttribute('aria-pressed',String(supply));
   $('day').setAttribute('aria-pressed',String(!archive&&state.days===1));
   $('week').setAttribute('aria-pressed',String(state.days===5));
-  $('period').textContent=published?shortDate():archive?'Last close · '+shortDate():state.included.length?shortDate():'No close in 24h';
+  $('period').textContent=published?(published.holdingsThrough<published.session?'Prelim · ':'')+shortDate():archive?'Last close · '+shortDate():state.included.length?shortDate():'No close in 24h';
   $('source').textContent=supply?'BEA 2017 · Input / output':'ETF estimates · USD';
   $('toolbar').classList.toggle('focused',!!sector);
   chart.build(state,id,supply);
@@ -203,9 +203,8 @@ function method(){
   const period=state.days===5?'5 sessions':published||archive?'Last close':'24h';
   $('method').innerHTML=`<h2 id="report-title">${period} · ETF estimates</h2>
     <p>${active?shortDate()+' · US close · '+(published?.count??state.included.length)+' ETFs':'No closing observation in the last 24 hours.'}</p>
-    ${published?`<p>Daily snapshot · 1D is the latest verified trading session. The map shows rounded estimates. ${link('https://github.com/nesc10/flow-atlas#run-locally','Run locally for fund details')}</p>`:''}
+    ${published?`<p>${published.holdingsThrough<published.session?'Preliminary estimate. Some holdings are from '+published.holdingsThrough+'. Estimates update when all holdings match the close.':'All ETF holdings match this close.'} ${link('https://github.com/nesc10/flow-atlas#run-locally','Run locally for fund details')}</p>`:''}
     <p>SPY holdings checked · ${esc(asOf)} · ${issuers.length} companies · ${groups.length} sub-industries</p>
-    <p>${link('design.html','Visual guide and data updates')}</p>
     ${current?`<p>${current} · ${link('/api/v1','API examples')}</p>`:''}
     <p>Change in ETF shares outstanding × closing NAV × holding weight. ${published?'':'The 24h window uses the US closing time. '}Stock returns and trading volume do not enter the calculation.</p>
     <p>5D sums five daily estimates with the latest matched holdings held fixed. The date above is the final close.</p>
@@ -215,7 +214,7 @@ function method(){
       <h3 class="negative">Largest estimated outflows</h3>${negatives.map(row).join('')||'None'}`:''}
     <details><summary>Sources &amp; dates</summary>
     <p>${link(useURL,'BEA use table, 2017')} · ${link('https://www.ici.org/faqs/faqs_etfs','ETF mechanics')} · ${link('https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&oldid='+revision, 'Classification')} · ${link('https://github.com/nesc10/flow-atlas/blob/main/docs/guide.md#data-attribution','Data credits')}</p>
-    ${published?`<p>GitHub Actions checks for new data daily. ${link('https://github.com/nesc10/flow-atlas/actions/workflows/pages.yml','Update history')}</p><p>${funds.map(t=>link(navURL(t),t)).join(' · ')}</p>`:location.protocol==='file:'?'<p>This offline copy uses the bundled snapshot. Run the local server for updates.</p>':'<p>The server checks State Street files every 30 minutes starting 19 hours after the last saved close. It keeps the last complete set until all 27 funds agree.</p>'}
+    ${published?`<p>GitHub Actions checks after the US close, overnight and the next morning. ${link('https://github.com/nesc10/flow-atlas/actions/workflows/pages.yml','Update history')}</p><p>${funds.map(t=>link(navURL(t),t)).join(' · ')}</p>`:location.protocol==='file:'?'<p>This offline copy uses the bundled snapshot. Run the local server for updates.</p>':'<p>The server checks every 30 minutes for new closes and updated holdings. It keeps the last verified set until all 27 funds agree on the closing date.</p>'}
     ${data.map(f=>`<details><summary>${f.ticker} ${amount(state.included.includes(f)?net(f,state.days):undefined)}</summary>${historyTable(f)}
       ${link(navURL(f.ticker),'NAV history')+' · '+link(holdingsURL(f.ticker),'Holdings '+f.held)}</details>`).join('')}</details>`;
   if($('archive')) $('archive').onclick=()=>{
@@ -230,7 +229,6 @@ $('legend').onclick=()=>{
     <p><b>Hollow dashed ring · No data</b><br>No eligible close or no matched holding. There is no dollar estimate.</p>
     <h3>ETF flows</h3><p>Each solid dot represents a sub-industry or company with data. Larger dots indicate larger absolute estimates. The right column names the largest mover in each row.</p>
     <p>Green pulses move toward holdings and red pulses return toward funds.</p>
-    <p>${link('design.html','Visual guide and data updates')}</p>
     <h3>Supply chain</h3><p>Blue pulses move from suppliers to buyers. A percentage is the supplier input divided by the buyer’s gross output in the 2017 BEA use table. Node colors still show the selected ETF window. These links cannot trace cash between investors.</p>`;
   report.showModal();report.scrollTop=0;
 };

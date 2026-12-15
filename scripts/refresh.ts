@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { resolve,join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { worksheet } from './workbook.ts';
+import { sessionDate as date, worksheet } from './workbook.ts';
+import { advances, needsRefresh } from './updates.ts';
 import { listings } from '../src/economy.ts';
 import { funds, holdingsURL, navURL, type Fund } from '../src/flows.ts';
 
-const after=process.argv[2]==='--after'?process.argv[3]:undefined;
-const directory=after?undefined:process.argv[2];
+const check=process.argv[2]==='--check';
+const directory=check?undefined:process.argv[2];
 const dir=directory?resolve(directory):mkdtempSync(join(tmpdir(),'flow-atlas-'));
-const date=(s:string)=>new Date(s.replaceAll('-',' ')+' 00:00 UTC').toISOString().slice(0,10);
+const status=(data:Fund[])=>({session:data[0].date,holdingsThrough:data.map(f=>f.held).sort()[0]});
 const stocks=new Set(listings.map(s=>s.ticker));
 
 const run=promisify(execFile);
@@ -22,13 +23,13 @@ async function read(ticker:string,nav:boolean) {
   assert.equal(rows[1][1],ticker);
   return rows;
 }
-async function collect(ticker:string,first?:string[][]):Promise<Fund> {
-  const nav=first??await read(ticker,true);
+async function collect(ticker:string):Promise<Fund> {
+  const nav=await read(ticker,true);
   const held=await read(ticker,false);
   assert.equal(nav[2][2],'Shares Outstanding');
   assert.equal(held[3][4],'Weight');
   const [latest,before]=nav.slice(3,5);
-  const fund:Fund={ticker,date:date(latest[0]),prior:date(before[0]),held:date(held[2][1].replace('As of ','')),
+  const fund:Fund={ticker,date:date(latest[0]),prior:date(before[0]),held:date(held[2][1]),
     shares:Number(latest[2]),previous:Number(before[2]),nav:Number(latest[1]),weights:{},
     history:nav.slice(3,9).map(row=>({date:date(row[0]),shares:Number(row[2]),nav:Number(row[1])}))};
   assert(fund.date>fund.prior && fund.held<=fund.date && fund.held>=fund.prior,'Holdings outside session');
@@ -52,19 +53,20 @@ async function collect(ticker:string,first?:string[][]):Promise<Fund> {
   return fund;
 }
 async function refresh() {
-  const first=await read(funds[0],true);
-  if(after && date(first[3][0])<=after) return;
+  const path='src/data/flows.json';
+  const last=check?status(JSON.parse(readFileSync(path,'utf8'))):undefined;
+  if(last&&!needsRefresh(last,Date.now()))return;
   // Bound parallel downloads. Wait for each batch before cleaning up its files.
   const records:Fund[]=[];
   for(let i=0;i<funds.length;i+=4){
-    const batch=await Promise.allSettled(funds.slice(i,i+4).map(t=>collect(t,t===funds[0]?first:undefined)));
+    const batch=await Promise.allSettled(funds.slice(i,i+4).map(collect));
     for(const item of batch){
       if(item.status==='rejected')throw item.reason;
       records.push(item.value);
     }
   }
   assert.equal(new Set(records.map(r=>r.history.map(d=>d.date).join())).size,1,'Wait for matching sessions across the sample');
-  const path='src/data/flows.json';
+  if(last&&!advances(last,status(records)))return;
   const temporary=path+'.'+process.pid+'.tmp';
   writeFileSync(temporary,JSON.stringify(records)+'\n');
   renameSync(temporary,path);

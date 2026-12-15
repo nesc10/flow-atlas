@@ -18,7 +18,8 @@ export function summarize(data:Fund[]){
     }
     return {totals,directions};
   }
-  return {session,count:data.length,day:period(1),week:period(5)};
+  const holdingsThrough=data.map(f=>f.held).sort()[0];
+  return {session,holdingsThrough,count:data.length,day:period(1),week:period(5)};
 }
 export type Published=ReturnType<typeof summarize>;
 

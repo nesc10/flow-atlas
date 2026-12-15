@@ -8,7 +8,20 @@ on:
       - README.zh-CN.md
       - 'docs/**'
   schedule:
-    - cron: '37 16 * * *'
+    # Regular closes, followed by the overnight NAV and morning holdings windows.
+    - cron: '7 16,20 * * 1-5'
+      timezone: America/New_York
+    - cron: '56 1,2 * * 1-6'
+      timezone: America/New_York
+    - cron: '26 9,11 * * 1-6'
+      timezone: America/New_York
+    # Candidate early closes. The probe checks the actual close before downloading.
+    - cron: '7 13 23-29 11 *'
+      timezone: America/New_York
+    - cron: '7 13 24 12 *'
+      timezone: America/New_York
+    - cron: '7 13 3 7 *'
+      timezone: America/New_York
   workflow_dispatch:
 
 permissions:
@@ -22,6 +35,8 @@ jobs:
   build:
     timeout-minutes: 15
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.site.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,19 +44,30 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run members
-      - run: npm run refresh
-      - run: npm test
-      - run: npx tsc --noEmit
-      - run: npm run build:demo
+      - name: Check issuer publication dates
+        id: probe
+        if: github.event_name != 'push'
+        run: node scripts/updates.ts
+      - name: Verify data and build the map
+        id: site
+        if: steps.probe.outputs.changed != 'false'
+        env:
+          PREVIOUS_STATUS: ${{ steps.probe.outputs.previous }}
+        run: |
+          npm run members
+          npm run refresh
+          npm ci
+          npm test
+          npx tsc --noEmit
+          npm run build:demo
       - uses: actions/upload-pages-artifact@v5
+        if: steps.site.outputs.publish == 'true'
         with:
           path: dist/pages
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

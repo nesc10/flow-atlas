@@ -12,6 +12,8 @@ const snapshot=summarize(funds);
 
 test('Pages publishes both windows from verified estimates and no raw fund records',()=>{
   assert.equal(snapshot.session,funds[0].date);
+  assert.equal(snapshot.holdingsThrough,funds.map(f=>f.held).sort()[0]);
+  assert.equal(summarize([{...funds[0],held:funds[0].prior},...funds.slice(1)]).holdingsThrough,funds[0].prior);
   assert.equal(snapshot.count,funds.length);
   assert.doesNotMatch(JSON.stringify(snapshot),/"(history|shares|nav|previous|weights|ticker|held|fund|prior)":/);
   for(const days of [1,5] as const){

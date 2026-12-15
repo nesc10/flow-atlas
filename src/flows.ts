@@ -1,4 +1,6 @@
 import {listings} from './economy.ts';
+import { closeTime } from './issuer.ts';
+export { closeTime, funds, holdingsURL, navURL } from './issuer.ts';
 
 export interface Fund {
   ticker:string;
@@ -12,10 +14,6 @@ export interface Fund {
   weights:Partial<Record<string,number>>;
 }
 
-export const funds='XLK XLE XLF XLV XLI XLY XLP XLC XLU XLB XLRE XOP XES XBI KRE XME XRT XHB XPH XHE XSD XSW XTL XAR XTN KBE KIE'.split(' ');
-export const navURL=(t:string)=>`https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/navhist-us-en-${t.toLowerCase()}.xlsx`;
-export const holdingsURL=(t:string)=>`https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-${t.toLowerCase()}.xlsx`;
-
 export const sectors=[...new Set(listings.map(s=>s.sector))];
 export const groups=[...new Set(listings.map(s=>s.group))].sort();
 export const sectorOf=Object.fromEntries(listings.map(s=>[s.group,s.sector]));
@@ -27,14 +25,6 @@ export const issuers=Array.from(new Set(listings.map(s=>s.cik))).map(cik=>{
   return {cik,group,name:name.replace(/ \(Class [A-Z]\)$/,''),tickers:shares.map(s=>s.ticker)};
 });
 
-// Use the close as the effective timestamp, not the publication or download time.
-const easternHour=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'});
-export function closeTime(date:string){
-  const atUTC=Date.parse(date+'T16:00:00Z');
-  const hour=Number(easternHour.format(atUTC));
-  const early=['2026-11-27','2026-12-24','2027-11-26','2028-07-03','2028-11-24'].includes(date);
-  return atUTC+((early?13:16)-hour)*3600000;
-}
 export const inWindow=(date:string,now:number)=>now>=closeTime(date) && now-closeTime(date)<86400000;
 export function net(f:Fund,days:1|5=1){
   if(days===1)return (f.shares-f.previous)*f.nav;

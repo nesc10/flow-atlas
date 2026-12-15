@@ -3,10 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { holdingsURL } from '../src/issuer.ts';
 import { clean, worksheet } from './workbook.ts';
 
 const wiki='https://en.wikipedia.org/wiki/List_of_S%26P_500_companies';
-const spyURL='https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx';
 
 export function verifyMembers(html:string,spy:string[][]){
   const revision=html.match(/"wgRevisionId":(\d+)/)?.[1]??html.match(/oldid=(\d+)/)?.[1];
@@ -41,7 +41,7 @@ if(import.meta.main){
   const offline=process.argv[2];
   const dir=offline??mkdtempSync(join(tmpdir(),'atlas-members-'));
   try{
-    if(!offline)for(const [file,url] of [['members.html',wiki],['spy.xlsx',spyURL]]){
+    if(!offline)for(const [file,url] of [['members.html',wiki],['spy.xlsx',holdingsURL('SPY')]]){
       execFileSync('curl',['-fsSL','--retry','2','--max-time','45','-A','FlowAtlas/0.2 (https://github.com/nesc10/flow-atlas)',url,'-o',join(dir,file)]);
     }
     const market=verifyMembers(readFileSync(join(dir,'members.html'),'utf8'),worksheet(join(dir,'spy.xlsx'),1));

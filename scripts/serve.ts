@@ -2,11 +2,11 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
-import { closeTime, funds, type Fund } from '../src/flows.ts';
+import { funds, type Fund } from '../src/flows.ts';
 import { query } from './api.ts';
 
 const files:Record<string,string>={
-  'index.html':'text/html','design.html':'text/html','atlas.css':'text/css','dist/atlas.js':'text/javascript'
+  'index.html':'text/html','atlas.css':'text/css','dist/atlas.js':'text/javascript'
 };
 const snapshotPath='src/data/flows.json';
 let cache:{stamp:string;raw:Buffer;data:Fund[];etag:string}|undefined;
@@ -32,10 +32,8 @@ async function snapshot(){
 // Poll independently of browser visits. Each download times out before the next check.
 async function checkForUpdates(){
   try{
-    const {data}=await snapshot();
-    const date=data[0].date;
-    if(Date.now()<closeTime(date)+19*3600000)return;
-    execFile(process.execPath,['scripts/refresh.ts','--after',date],{timeout:240000},error=>{
+    await snapshot();
+    execFile(process.execPath,['scripts/refresh.ts','--check'],{timeout:240000},error=>{
       if(error)console.warn('Keeping the last verified snapshot.',error.message.slice(0,280));
     });
   }catch{

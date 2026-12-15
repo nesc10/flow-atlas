@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
+export const sessionDate=(s:string)=>new Date(s.replace(/^As of /,'').replaceAll('-',' ')+' 00:00 UTC').toISOString().slice(0,10);
+
 export const clean = (s: string) => s.replace(/<[^>]+>/g,'').replaceAll('&amp;','&').replaceAll('&#39;',"'")
   .replaceAll('&quot;','"').replaceAll('&nbsp;',' ').trim();
 
