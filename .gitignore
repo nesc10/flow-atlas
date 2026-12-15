@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.*
+*.csv
+*.key
+node_modules/
+dist/
+src/data/flows.json
+src/data/*.tmp
+*.xlsx

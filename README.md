@@ -1,0 +1,32 @@
+# Flow Atlas
+
+Explore estimated ETF inflows and outflows across the S&P 500, then trace an industry’s suppliers and buyers. The map covers **11 sectors, 128 sub-industries and 500 companies**.
+
+| ETF flows | Steel supply chain |
+| :---: | :---: |
+| ![Estimated ETF inflows and outflows across S&P 500 sectors](docs/images/etf-flows.jpg) | ![Steel suppliers on the left and buyers on the right](docs/images/steel-supply-chain.jpg) |
+
+## Run locally
+
+Requires Node.js 22.18+, npm, `curl` and `unzip`. No API key is needed.
+
+```sh
+git clone https://github.com/nesc10/flow-atlas.git
+cd flow-atlas
+npm ci
+npm run refresh
+npm run build
+npm start
+```
+
+Open [127.0.0.1:8732](http://127.0.0.1:8732/). The refresh step downloads data for 27 ETFs.
+
+## Try it
+
+1. Select **Materials → Steel** to see the funds and companies behind the estimate. Green means inflow, red means outflow and gray means no net change.
+2. Switch to **Supply chain** and click a blue line to see the input cost as a share of the buyer’s output.
+3. Press `/` to search by ticker or industry. If **24h** has no closing data, select **Last close** or **5D**.
+
+The map uses daily ETF estimates and historical US production data. Supply links do not track cash transfers.
+
+[Local API](docs/guide.md#local-json-api) · [Data and methodology](docs/guide.md#estimation-windows)

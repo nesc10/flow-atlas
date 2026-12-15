@@ -1,0 +1,21 @@
+{
+  "name": "flow-atlas",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node scripts/serve.ts",
+    "build": "tsc --noEmit && esbuild src/atlas.ts --bundle --outfile=dist/atlas.js --target=es2022 --format=iife",
+    "snapshot": "node scripts/snapshot.ts",
+    "test": "node --test test/*.test.ts",
+    "refresh": "node scripts/refresh.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

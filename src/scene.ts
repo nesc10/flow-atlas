@@ -1,0 +1,202 @@
+import { issuers, sectorOf, type Estimate } from './flows.ts';
+import { icon } from './icons.ts';
+import { breakdown, caption, neighbors, shortSector, sources, type Edge } from './network.ts';
+import { color, escape as esc, format } from './text.ts';
+
+const $=(id:string)=>document.getElementById(id)!;
+const percent=(n:number)=>n<.0001?'<0.01%':(100*n).toFixed(2)+'%';
+const pos=(x:number,y:number)=>`left:${x}px;top:${y}px;`;
+const amount=(v?:number)=>`<strong>${format(v)}</strong>`;
+const center=(i:number,n:number,h:number)=>(i+.5)*h/n;
+
+export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)=>void){
+  const board=$('board'),scroll=$('scroll'),tip=$('tip'),pause=$('pause');
+  let state:Estimate,focus='',supply=false,selected='',w=0;
+  let lines:{a:string;b:string;hint:string;edge?:Edge}[]=[];
+  let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function motion(){
+    board.classList.toggle('paused',paused);
+    pause.setAttribute('aria-pressed',String(paused));
+    pause.title=paused?'Resume motion':'Pause motion';
+    pause.setAttribute('aria-label',pause.title);
+  }
+  pause.onclick=()=>{paused=!paused;motion();};
+  motion();
+
+  function highlight(id:string,line=-1){
+    const near=new Set([id]);
+    const active=!!id||line>=0;
+    board.classList.toggle('focusing',active);
+    board.querySelectorAll<SVGGElement>('g[data-line]').forEach((el,i)=>{
+      const l=lines[i],lit=line>=0?i===line:l.a===id||l.b===id;
+      if(lit){near.add(l.a);near.add(l.b);}
+      el.classList.toggle('lit',lit);
+    });
+    board.querySelectorAll<HTMLElement>('[data-id]').forEach(el=>{
+      el.classList.toggle('lit',near.has(el.dataset.id!));
+      el.classList.toggle('selected',el.dataset.id===id);
+    });
+  }
+
+  function draw(){
+    if(!state||!scroll.clientWidth)return;
+    w=scroll.clientWidth;
+    const narrow=w<700,small=w<480,company=!!sectorOf[focus];
+    const rows=company?[]:breakdown(focus,state);
+    const stocks=issuers.filter(c=>c.group===focus);
+    const bins=supply?[]:sources(focus,state);
+    const edges=supply?neighbors(focus):[];
+    const value=(id:string)=>state.totals.get(id);
+    const h=Math.max(scroll.clientHeight,rows.length*(focus?49:43),bins.length*(narrow?97:117),
+      supply?Math.max(1,edges.filter(e=>e.a===focus).length,edges.filter(e=>e.b===focus).length)*95:stocks.length*46);
+    board.style.height=h+'px';
+    const left=w*(small ? .117 : .112),middle=w*(narrow ? .305 : .316);
+    const paths:string[]=[],nodes:string[]=[],heads:string[]=[];
+    lines=[];
+    function heading(x:number,text:string,start=false){
+      heads.push(`<div class="${start?'start':''}" style="left:${x}px">${text}</div>`);
+    }
+    function button(id:string,action:string,kind:string,x:number,y:number,html:string,title:string,style=''){
+      nodes.push(`<button class="neuron ${kind}" data-id="${esc(id)}" data-action="${action}" style="${pos(x,y)}${style}" aria-label="${esc(title)}">${html}</button>`);
+    }
+    function wire(a:string,b:string,x:number,y:number,bx:number,by:number,v:number|undefined,hint:string,edge?:Edge,twig=false){
+      const index=lines.push({a,b,hint,edge})-1;
+      const d=`M${x} ${y} C${x+(bx-x)*.51} ${y},${bx-(bx-x)*.51} ${by},${bx} ${by}`;
+      const width=twig ? .85 : edge ? 1.25+Math.min(2,Math.sqrt(edge.record.coefficient)*5):1.05+Math.min(2,Math.sqrt(Math.abs(v??0)/1e8));
+      const pulse=!!edge||(!twig&&v);
+      paths.push(`<g data-line="${index}" class="${edge?'supply':color(v)} ${twig?'twig':''}" style="--width:${width}px">
+        <path class="track" d="${d}"/>${pulse?`<path d="${d}" class="pulse" pathLength="100" style="animation-delay:-${(index*1.37)%4.8}s"/>`:''}
+        <path class="hit" d="${d}"/></g>`);
+    }
+    if(!supply){
+      heading(left,focus?'Funds':'ETF flows');
+      if(!bins.length)button('history','history','empty',left,h/2,'No close in 24h<span>Last close</span>','Show last close');
+    }
+    const ys=bins.map((bin,i)=>{
+      const y=center(i,bins.length,h)-12;
+      const symbol=focus?esc(bin.id):icon(bin.id);
+      const sub=focus?'':`<em>${bin.id}</em>`;
+      const count=focus?'':`<small>${bin.funds.size} ETFs</small>`;
+      button(bin.id,'bucket','hub '+color(bin.total),left,y,
+        `<i>${symbol}</i><span>${sub}${amount(bin.total)}${count}</span>`,bin.id+' · '+format(bin.total));
+      return y;
+    });
+    if(!company){
+      const end=w*(small ? .635 : narrow ? .577 : .558);
+      const start=end+w*(small ? .095 : .075);
+      const lead=w*(narrow ? .806 : .818);
+      const limit=small?w-13:lead-14;
+      heading(middle,focus?'Industries':'Sectors',true);
+      heading(start,focus?'Companies':'Industries',true);
+      if(!small)heading(lead,focus?'Top company':'Top industry',true);
+      rows.forEach(({id,nodes:children},i)=>{
+        const y=center(i,rows.length,h),v=value(id);
+        const label=focus?caption(id):shortSector[id]??id;
+        const sym=focus?'':icon(id);
+        button(id,'open',`branch ${focus?'industry':''} ${color(v)}`,middle,y,
+          `<i>${sym}</i><span><em>${esc(label)}</em>${amount(v)}</span><b></b>`,id+' · '+format(v),`width:${end-middle}px`);
+        bins.forEach((bin,k)=>{
+          const flow=bin.amounts.get(id);
+          if(flow!==undefined)wire(bin.id,id,left,ys[k],middle,y,flow,bin.id+' · '+id+' · '+format(flow));
+        });
+        const slots=Math.min(children.length,Math.max(1,Math.floor((limit-start)/(narrow?11:15))+1));
+        const levels=Math.ceil(children.length/slots);
+        const gap=slots===1?0:Math.min((limit-start)/(slots-1),narrow?15:22);
+        const tie=children.every(c=>!value(c.id));
+        children.forEach((child,j)=>{
+          const n=value(child.id),x=start+j%slots*gap,cy=y+(Math.floor(j/slots)-(levels-1)/2)*(narrow?10:13);
+          const radius=(narrow?5.5:7.5)+Math.min(3,Math.sqrt(Math.abs(n??0)/1e7));
+          const title=child.name+' · '+format(n);
+          button(child.id,'open',`dot ${color(n)} ${!j&&!tie?'lead':''}`,x,cy,'',title,`--diameter:${radius}px`);
+          wire(id,child.id,end,y,x,cy,n,title,undefined,true);
+          if(!j&&!small){
+            const name=tie?'No leader':caption(child.name);
+            button(tie?id:child.id,'open','leader '+color(n),lead,y,
+              `<em>${esc(name)}</em>${tie?'':amount(n)}`,tie?id+' · No leader':'Leading · '+title,`width:${w-lead-7}px`);
+          }
+        });
+      });
+    }else{
+      const x=w*(supply ? .5 : narrow ? .393 : .427),y=h*.48;
+      const last=w*(supply?(narrow ? .818 : .785):(narrow ? .615 : .665)),first=w-last;
+      if(supply)heading(first,'Suppliers');
+      heading(x,'Industry');
+      heading(last,supply?'Buyers':'Companies',!supply);
+      button(focus,'details','focus '+color(value(focus)),x,y,
+        `<i>${icon(sectorOf[focus])}</i><span><em>${esc(caption(focus))}</em>${amount(value(focus))}</span>`,focus+' · '+format(value(focus)));
+      bins.forEach((bin,i)=>wire(bin.id,focus,left,ys[i],x,y,bin.total,bin.id+' · '+format(bin.total)));
+      if(!supply){
+        stocks.sort((a,b)=>Math.abs(value(b.cik)??0)-Math.abs(value(a.cik)??0));
+        stocks.forEach((c,i)=>{
+          const cy=center(i,stocks.length,h),v=value(c.cik),ticker=c.tickers.join(' / ');
+          button(c.cik,'details','stock '+color(v),last,cy,
+            `<i></i><span><em>${esc(ticker)}</em><small>${esc(c.name)}</small></span>${amount(v)}`,ticker+' · '+c.name+' · '+format(v),`width:${w-last-12}px`);
+          wire(focus,c.cik,x,y,last,cy,v,c.name+' · '+format(v));
+        });
+      }else{
+        for(const upstream of [true,false]){
+          const side=edges.filter(e=>upstream?e.b===focus:e.a===focus);
+          const px=upstream?first:last;
+          side.forEach((e,i)=>{
+            const py=center(i,side.length,h)-15,id=upstream?e.a:e.b,v=value(id);
+            const ratio=percent(e.record.coefficient);
+            button(id,'open','peer '+color(v),px,py,
+              `<i></i><span><em>${esc(caption(id))}</em>${amount(v)}</span>`,id+' · '+format(v));
+            wire(e.a,e.b,upstream?px:x,upstream?py:y,upstream?x:px,upstream?y:py,undefined,
+              e.a+' → '+e.b+' · '+ratio,e);
+            if(!narrow)button(String(lines.length-1),'weight','weight',(x+px)/2,(y+py)/2,esc(ratio),ratio+' of buyer output');
+          });
+          if(!side.length)nodes.push(`<div class="empty" style="${pos(px,y)}">No mapped ${upstream?'input':'buyer'}</div>`);
+        }
+      }
+    }
+    $('heads').innerHTML=heads.join('');
+    $('nodes').innerHTML=nodes.join('');
+    $('links').innerHTML=paths.join('');
+    highlight(selected);
+  }
+
+  let hover:Element|null=null;
+  function clear(){
+    tip.hidden=true;hover=null;highlight(selected);
+  }
+  board.onpointermove=e=>{
+    if(e.pointerType==='touch')return;
+    const el=(e.target as Element).closest<HTMLElement>('[data-id],[data-line]');
+    if(el===hover)return;
+    if(!el){if(hover)clear();return;}
+    hover=el;
+    const line=Number(el.dataset.line??-1),id=el.dataset.id??'';
+    const hint=line>=0?lines[line].hint:el.getAttribute('aria-label')??'';
+    highlight(id,line);
+    tip.hidden=!(line>=0||el.matches('.dot,.industry,.peer,.stock'));
+    if(tip.hidden)return;
+    tip.textContent=hint;
+    const y=e.clientY-$('main').getBoundingClientRect().top;
+    tip.style.left=Math.max(8,Math.min(w-tip.offsetWidth-8,e.clientX-tip.offsetWidth/2))+'px';
+    tip.style.top=(y<58?y+18:y-tip.offsetHeight-12)+'px';
+  };
+  scroll.onpointerleave=clear;
+  scroll.onscroll=()=>{if(hover)clear();};
+  board.onclick=e=>{
+    const el=(e.target as Element).closest<HTMLElement>('[data-id],[data-line]');
+    tip.hidden=true;hover=null;
+    if(!el){select('','');return;}
+    const {id,action,line}=el.dataset;
+    if(line!==undefined||action==='weight'){
+      const link=lines[Number(line??id)];
+      if(link.edge)inspect(link.edge);
+      else select(link.b,'details');
+    }else select(id!,action!);
+  };
+  new ResizeObserver(draw).observe(scroll);
+  return {
+    build(next:Estimate,id:string,chain:boolean){
+      state=next;focus=id;supply=chain;selected='';hover=null;tip.hidden=true;
+      scroll.scrollTop=0;draw();
+    },
+    mark(id='',edge?:Edge){
+      selected=id;highlight(id,edge?lines.findIndex(l=>l.edge===edge):-1);
+    }
+  };
+}

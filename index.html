@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Flow Atlas · S&amp;P 500 network</title>
+  <link rel="stylesheet" href="atlas.css?v=7">
+</head>
+<body>
+<header>
+  <button id="brand" aria-label="Flow Atlas home"><svg viewBox="0 0 36 32" width="33" height="30" fill="none" aria-hidden="true">
+    <path d="M5 8 18 4 31 15 18 28 5 23 18 4M5 8l13 20M5 23l26-8L5 8" stroke="currentColor" stroke-width="1.4"/>
+    <g fill="#111824" stroke="currentColor" stroke-width="2.6"><circle cx="5" cy="8" r="3"/><circle cx="5" cy="23" r="3"/><circle cx="18" cy="4" r="3"/><circle cx="18" cy="28" r="3"/><circle cx="31" cy="15" r="3.7"/></g>
+  </svg>Flow Atlas</button>
+  <div class="tabs modes" role="group" aria-label="Network view">
+    <button id="flows"><svg viewBox="0 0 24 24"><path d="M3 7h16l-4-4M21 17H5l4 4"/></svg>ETF flows</button>
+    <button id="chain"><svg viewBox="0 0 24 24"><path d="M6 6h5q3 0 3 3v6q0 3 3 3h2M6 18h3q2 0 5-6t5-6"/><circle cx="4" cy="6" r="2"/><circle cx="4" cy="18" r="2"/></svg>Supply chain</button>
+  </div>
+  <div class="actions">
+    <button id="lookup" aria-label="Search" title="Search (/)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><span>Search</span><kbd>/</kbd></button>
+    <button id="info" aria-label="Data and methodology" title="Data and methodology"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></svg></button>
+  </div>
+  <div id="finder" hidden><input id="search" type="search" placeholder="Sector, industry, company or ticker" autocomplete="off" aria-label="Find an industry or company"><div id="results"></div></div>
+</header>
+<section id="toolbar">
+  <nav aria-label="Market navigation">
+    <button id="back" title="Back" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button>
+    <button id="home">S&amp;P 500</button><button id="sectors" title="GICS sectors" aria-label="GICS sectors" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="sector" hidden></button><button id="group" hidden></button>
+  </nav>
+  <div id="menu" hidden></div>
+  <div class="date-controls"><button id="period" aria-haspopup="dialog"></button><div class="tabs" role="group" aria-label="Estimation window"><button id="day">24h</button><button id="week" title="Five trading sessions">5D</button></div></div>
+</section>
+<main id="main" aria-label="S&amp;P 500 network">
+  <div id="heads"></div>
+  <div id="scroll"><div id="board">
+    <svg id="links" aria-label="Network links"></svg><div id="nodes"></div>
+  </div></div>
+  <div id="tip" role="tooltip" hidden></div>
+</main>
+<footer>
+  <button id="legend" aria-label="Color and motion key"><span class="positive">Inflow</span><span class="negative">Outflow</span><span class="flat">Unchanged</span><span class="missing">No data</span></button>
+  <button id="source"></button>
+    <button id="pause" aria-label="Pause motion"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/><path d="M7 5v14l11-7Z"/></svg></button>
+</footer>
+<aside id="panel" aria-label="Selection" hidden>
+  <button id="close" aria-label="Close">×</button><section id="detail"></section>
+</aside>
+<dialog id="report" aria-labelledby="report-title"><button id="done" aria-label="Close">×</button><section id="method"></section></dialog>
+<script src="dist/atlas.js?v=7"></script>
+</body>
+</html>
