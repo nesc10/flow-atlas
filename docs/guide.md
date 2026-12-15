@@ -1,10 +1,10 @@
 # Flow Atlas reference
 
-[Visual guide](https://nesc10.github.io/flow-atlas/design.html)
+[简体中文](guide.zh-CN.md) · [README](../README.md)
 
 ## Local JSON API
 
-Start the server with `npm start`. Open the [API index](http://127.0.0.1:8732/api/v1) for example requests. In the app, click the date and choose **View JSON** for the current layer, industry supply chain or time window. The API runs on loopback and supports GET and HEAD. It needs no brokerage credentials.
+Follow the [first-run instructions](../README.md#run-locally), then open the [API index](http://127.0.0.1:8732/api/v1) for example requests. In the app, click the date and choose **View JSON** for the current layer, industry supply chain or time window. The API runs on loopback and supports GET and HEAD. It needs no brokerage credentials.
 
 | Query | Result |
 | --- | --- |
@@ -43,11 +43,15 @@ Each cloud build checks the [current S&P 500 list](https://en.wikipedia.org/wiki
 
 ## Refresh and rebuild
 
-[GitHub Actions](../.github/workflows/pages.yml) runs daily at 16:37 UTC, after code pushes and on manual dispatch. It downloads and validates the current membership and 27 ETFs, checks six aligned closes and runs the tests before deploying. If a source fails, the previous successful site stays online. Scheduled runs may start late. [GitHub can pause scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) after 60 days without repository activity.
+[GitHub Actions](../.github/workflows/pages.yml) uses New York time, including daylight saving time. It checks at 16:07 and 20:07 on weekdays, with a 13:07 check for early closes. Overnight and morning checks run at 01:56, 02:56, 09:26 and 11:26 Monday through Saturday. These are scheduled checks, not guaranteed release times. [GitHub may delay runs or pause them after 60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
-The [online map](https://nesc10.github.io/flow-atlas/) shows the last verified session (1D) or five sessions (5D). It publishes independently calculated estimates rounded to four significant digits. Grouped inflows and outflows are rounded separately from net values, so small differences are possible. Individual fund records, weights, shares and NAV histories are excluded. The [visual guide](https://nesc10.github.io/flow-atlas/design.html) uses dated examples.
+For the December 14, 2026 close, the 27 [NAV and share files](https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/navhist-us-en-xph.xlsx) had last-modified times between 01:31 and 01:52 the next morning. [Holdings files](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-xlb.xlsx) ranged from 06:11 to 09:21. This sample informed the schedule. File modification times cannot establish when a file first became available.
 
-Locally, run `bash start.sh` to install, refresh membership and ETF data, build and start the API. Use `npm start` for later visits. The [server](../scripts/serve.ts) checks for a newer ETF close at startup and every 30 minutes once the saved close is 19 hours old. An open browser polls the API every minute. Run `bash start.sh` again to update local membership and rebuild the offline bundle.
+The [date check](../scripts/updates.ts) compares issuer workbooks with the [published dates](https://nesc10.github.io/flow-atlas/status.json). It samples XPH for a new close, XLB for pending portfolio weights and SPY for index verification. A new date triggers full collection and validation of membership and six matching closes across 27 ETFs. **Prelim** means some weights still come from the previous session. Once all holdings match the close, the map is recalculated. Unchanged dates skip deployment. Failed checks leave the previous site online. Code pushes rebuild the site even if dates have not changed.
+
+The [online map](https://nesc10.github.io/flow-atlas/) shows the last verified session (1D) or five sessions (5D). It publishes independently calculated estimates rounded to four significant digits. Grouped inflows and outflows are rounded separately from net values, so small differences are possible. Individual fund records, weights, shares and NAV histories are excluded.
+
+After [local setup](../README.md#run-locally), use `npm run start` for later visits. The [server](../scripts/serve.ts) checks at startup and every 30 minutes. With complete holdings it waits until the next weekday close before contacting the issuer. An open browser polls the API every minute. To update membership, stop the server and repeat the README steps from `npm run members` onward.
 
 For offline import, run `npm run members -- /path/to/files` with `members.html` and `spy.xlsx`, then `npm run refresh -- /path/to/files` with one `nav<ticker>.xlsx` and one `<ticker>.xlsx` per fund in lowercase. Use `npm run build` to bundle them. The [BEA import](../scripts/snapshot.ts) is separate and uses `npm run snapshot -- /path/to/files` with `bea.xlsx`.
 

@@ -8,7 +8,7 @@
 
 **[打开在线 Demo](https://nesc10.github.io/flow-atlas/)** · 无需安装。
 
-GitHub Actions 每天核验成分股，采集 27 只 ETF 的数据并发布汇总估算。**1D** 代表最近一次核验的收盘，**5D** 覆盖五个交易日。点击日期可查看数据来源。
+GitHub Actions 在美股收盘后、夜间和次日上午检查 27 只 ETF 的数据。**1D** 显示最近一次核验的收盘估算，**5D** 覆盖五个交易日。**Prelim** 表示部分持仓权重暂用上一交易日的数据。点击日期可查看来源。
 
 | ETF 资金流 | 钢铁行业上下游 |
 | :---: | :---: |
@@ -19,12 +19,18 @@ GitHub Actions 每天核验成分股，采集 27 只 ETF 的数据并发布汇�
 
 ## 本地运行
 
-需安装 Git、Bash、Node.js 22.18+、npm、curl 和 unzip。无需 API 密钥。
+需安装 Git、Node.js 22.18+、npm、curl 和 unzip。无需 API 密钥。
 
 ```bash
-git clone https://github.com/nesc10/flow-atlas.git && bash flow-atlas/start.sh
+git clone https://github.com/nesc10/flow-atlas.git
+cd flow-atlas
+npm ci
+npm run members
+npm run refresh
+npm run build
+npm run start
 ```
 
-脚本会安装依赖、核验成分股、采集 27 只 ETF 的数据并启动服务。打开 [localhost:8732](http://127.0.0.1:8732/) 即可使用。之后在项目目录运行 `npm start` 即可。
+打开 [localhost:8732](http://127.0.0.1:8732/) 即可使用。后续只需在项目目录运行 `npm run start`。
 
-[本地 API](docs/guide.md#local-json-api) · [计算方法](docs/guide.md#estimation-windows) · [Apache-2.0](LICENSE) · [数据来源](docs/guide.md#data-attribution)
+[中文 API 文档](docs/guide.zh-CN.md#本地-json-api) · [计算方法](docs/guide.zh-CN.md#计算方法) · [更新机制](docs/guide.zh-CN.md#更新机制) · [Apache-2.0](LICENSE) · [数据来源](docs/guide.zh-CN.md#数据来源)

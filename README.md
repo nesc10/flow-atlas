@@ -1,6 +1,6 @@
 # Flow Atlas
 
-[简体中文](README.zh-CN.md) · [Visual guide](https://nesc10.github.io/flow-atlas/design.html)
+[简体中文](README.zh-CN.md)
 
 Explore estimated ETF flows across the S&P 500. Follow a sector down to individual companies or trace an industry’s suppliers and buyers.
 
@@ -8,7 +8,7 @@ Explore estimated ETF flows across the S&P 500. Follow a sector down to individu
 
 **[Try the interactive demo](https://nesc10.github.io/flow-atlas/)** · No installation required.
 
-GitHub Actions checks membership and 27 ETFs daily. **1D** shows the latest verified close and **5D** covers five trading sessions. Select the date to see the sources.
+GitHub Actions checks 27 ETFs after the US close and again overnight and the next morning. **1D** shows the latest verified close and **5D** covers five trading sessions. **Prelim** means some portfolio weights are from the previous session. Select the date for sources.
 
 | ETF flows | Steel supply chain |
 | :---: | :---: |
@@ -19,12 +19,18 @@ GitHub Actions checks membership and 27 ETFs daily. **1D** shows the latest veri
 
 ## Run locally
 
-Requires Git, Bash, Node.js 22.18+, npm, curl and unzip. No API key required.
+Requires Git, Node.js 22.18+, npm, curl and unzip. No API key required.
 
 ```bash
-git clone https://github.com/nesc10/flow-atlas.git && bash flow-atlas/start.sh
+git clone https://github.com/nesc10/flow-atlas.git
+cd flow-atlas
+npm ci
+npm run members
+npm run refresh
+npm run build
+npm run start
 ```
 
-Open [localhost:8732](http://127.0.0.1:8732/). The script installs dependencies, verifies membership, downloads 27 ETFs and starts the app. Inside the project, use `npm start` for later visits.
+Open [localhost:8732](http://127.0.0.1:8732/). For later visits, run `npm run start` in the project directory.
 
 [Local API](docs/guide.md#local-json-api) · [Methodology](docs/guide.md#estimation-windows) · [Apache-2.0](LICENSE) · [Data credits](docs/guide.md#data-attribution)
