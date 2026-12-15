@@ -2,20 +2,17 @@
 
 [简体中文](README.zh-CN.md)
 
-Explore estimated ETF flows across the S&P 500. Follow a sector down to individual companies or trace an industry’s suppliers and buyers.
+Explore estimated ETF flows across S&P 500 sectors, industries and companies. Trace suppliers and buyers on the same map.
 
 ## Try it
 
 **[Try the interactive demo](https://nesc10.github.io/flow-atlas/)** · No installation required.
 
-GitHub Actions checks 27 ETFs [the morning after each close](docs/guide.md#refresh-and-rebuild). **1D** shows the latest verified close and **5D** covers five trading sessions. **Prelim** means some portfolio weights are from the previous session. Select the date for sources.
-
 | ETF flows | Steel supply chain |
 | :---: | :---: |
 | ![Estimated ETF flows across sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers](docs/images/steel-supply-chain.jpg) |
 
-1. Select **Materials → Steel** or press `/` to find a company. Green means inflow, red means outflow, solid gray means zero and a dashed ring means no estimate.
-2. **Supply chain** keeps the same scope and time window. Start with all 11 sectors, then open a sector or industry. Select a blue line to inspect the underlying US production data.
+Select **Materials → Steel → Supply chain** to explore suppliers and buyers. Press `/` to find a company.
 
 ## Run locally
 
@@ -31,6 +28,6 @@ npm run build
 npm run start
 ```
 
-Open [localhost:8732](http://127.0.0.1:8732/). For later visits, run `npm run start` in the project directory.
+Open [localhost:8732](http://127.0.0.1:8732/).
 
 [Local API](docs/guide.md#local-json-api) · [Methodology](docs/guide.md#estimation-windows) · [Apache-2.0](LICENSE) · [Data credits](docs/guide.md#data-attribution)
