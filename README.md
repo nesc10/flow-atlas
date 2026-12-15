@@ -1,36 +1,28 @@
-# Flow Atlas · [Try the interactive demo](https://nesc10.github.io/flow-atlas/)
+# Flow Atlas
 
-No installation required. The demo uses simulated ETF flows and published industry relationships. [Visual guide](https://nesc10.github.io/flow-atlas/design.html)
+[简体中文](README.zh-CN.md) · [Visual guide](https://nesc10.github.io/flow-atlas/design.html)
 
-Explore estimated ETF inflows and outflows across the S&P 500, then trace an industry’s suppliers and buyers. The map covers **11 sectors, 128 sub-industries and 500 companies**.
-
-| ETF flows | Steel supply chain |
-| :---: | :---: |
-| ![Estimated ETF inflows and outflows across S&P 500 sectors](docs/images/etf-flows.jpg) | ![Steel suppliers on the left and buyers on the right](docs/images/steel-supply-chain.jpg) |
-
-## Run locally
-
-Requires Node.js 22.18+, npm, `curl` and `unzip`. No API key is needed.
-
-```sh
-git clone https://github.com/nesc10/flow-atlas.git
-cd flow-atlas
-npm ci
-npm run refresh
-npm run build
-npm start
-```
-
-Open [127.0.0.1:8732](http://127.0.0.1:8732/). The first refresh downloads data for 27 ETFs. Keep the server running for [automatic updates](docs/guide.md#refresh-and-rebuild), even with the browser closed.
+Explore estimated ETF flows across the S&P 500. Follow a sector down to individual companies or trace an industry’s suppliers and buyers.
 
 ## Try it
 
-1. Select **Materials → Steel** to see funds and companies. Green means inflow, red means outflow, solid gray means zero net flow and a dashed ring means no data.
-2. Switch to **Supply chain** and click a blue line to see the input cost as a share of the buyer’s output.
-3. Press `/` to search by ticker or industry. Compare **1D** and **5D** in the demo. Locally, choose **Last close** if **24h** is empty.
+**[Try the interactive demo](https://nesc10.github.io/flow-atlas/)** · No installation required.
 
-The map uses daily ETF estimates and historical US production data. Supply links do not track cash transfers.
+| ETF flows | Steel supply chain |
+| :---: | :---: |
+| ![Estimated ETF flows across sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers](docs/images/steel-supply-chain.jpg) |
 
-[Local API](docs/guide.md#local-json-api) · [Data and methodology](docs/guide.md#estimation-windows)
+1. Select **Materials → Steel** or press `/` to find a company. Green means inflow, red means outflow, solid gray means zero and a dashed ring means no estimate.
+2. Switch to **Supply chain** and select a blue line to see the input as a share of the buyer’s output.
 
-The code is licensed under [Apache-2.0](LICENSE). [Third-party data](docs/guide.md#data-attribution) retains its own terms.
+## Run locally
+
+Requires Git, Bash, Node.js 22.18+, npm, curl and unzip. No API key required.
+
+```bash
+git clone https://github.com/nesc10/flow-atlas.git && bash flow-atlas/start.sh
+```
+
+Open [localhost:8732](http://127.0.0.1:8732/). The script installs dependencies, verifies membership, downloads 27 ETFs and starts the app. Inside the project, use `npm start` for later visits.
+
+[Local API](docs/guide.md#local-json-api) · [Methodology](docs/guide.md#estimation-windows) · [Apache-2.0](LICENSE) · [Data credits](docs/guide.md#data-attribution)
