@@ -10,7 +10,7 @@
 
 | ETF 资金流 | 钢铁行业上下游 |
 | :---: | :---: |
-| ![板块资金流估算](docs/images/etf-flows.jpg) | ![钢铁行业供应商与采购方](docs/images/steel-supply-chain.jpg) |
+| ![标普 500 的 11 个板块 ETF 净流量估算](docs/images/etf-flows.zh-CN.jpg) | ![钢铁行业上下游及投入占比](docs/images/steel-supply-chain.zh-CN.jpg) |
 
 点击右上角「中文」，选择「材料 → 钢铁 → 供应链」查看上下游。按 `/` 搜索公司。
 

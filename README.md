@@ -10,7 +10,7 @@ Explore estimated ETF flows across S&P 500 sectors, industries and companies. Tr
 
 | ETF flows | Steel supply chain |
 | :---: | :---: |
-| ![Estimated ETF flows across sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers](docs/images/steel-supply-chain.jpg) |
+| ![Estimated net ETF flows across the 11 S&P 500 sectors](docs/images/etf-flows.jpg) | ![Steel suppliers and buyers with input shares](docs/images/steel-supply-chain.jpg) |
 
 Select **Materials → Steel → Supply chain** to explore suppliers and buyers. Press `/` to find a company.
 
