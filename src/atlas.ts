@@ -193,6 +193,7 @@ function method(){
     ${demo?`<p>All fund holdings, share changes and dollar flows are simulated for the example ending ${shortDate()}. The S&amp;P 500 classifications and 2017 BEA production links use published data.</p>
       <p>${link('https://github.com/nesc10/flow-atlas#run-locally','Run locally with issuer data')}</p>`:
       `<p>${active?shortDate()+' · US close · '+state.included.length+' ETFs':'No closing observation in the last 24 hours.'}</p>`}
+    <p>${link('design.html','Visual guide and data updates')}</p>
     ${current?`<p>${current} · ${link('/api/v1','API examples')}</p>`:''}
     <p>Change in ETF shares outstanding × closing NAV × holding weight. ${demo?'':'The 24h window uses the US closing time. '}Stock returns and trading volume do not enter the calculation.</p>
     <p>5D sums five daily estimates with the latest matched holdings held fixed. The date above is the final close.</p>
@@ -217,6 +218,7 @@ $('legend').onclick=()=>{
     <p><b>Hollow dashed ring · No data</b><br>No eligible close or no matched holding. There is no dollar estimate.</p>
     <h3>ETF flows</h3><p>Each solid dot represents a sub-industry or company with data. Larger dots indicate larger absolute estimates. The right column names the largest mover in each row.</p>
     <p>Green pulses move toward holdings and red pulses return toward funds.</p>
+    <p>${link('design.html','Visual guide and data updates')}</p>
     <h3>Supply chain</h3><p>Blue pulses move from suppliers to buyers. A percentage is the supplier input divided by the buyer’s gross output in the 2017 BEA use table. Node colors still show the selected ETF window. These links cannot trace cash between investors.</p>`;
   report.showModal();report.scrollTop=0;
 };

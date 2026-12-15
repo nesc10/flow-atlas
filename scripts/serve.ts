@@ -6,7 +6,7 @@ import { closeTime, funds, type Fund } from '../src/flows.ts';
 import { query } from './api.ts';
 
 const files:Record<string,string>={
-  'index.html':'text/html','atlas.css':'text/css','dist/atlas.js':'text/javascript'
+  'index.html':'text/html','design.html':'text/html','atlas.css':'text/css','dist/atlas.js':'text/javascript'
 };
 const snapshotPath='src/data/flows.json';
 let cache:{stamp:string;raw:Buffer;data:Fund[];etag:string}|undefined;

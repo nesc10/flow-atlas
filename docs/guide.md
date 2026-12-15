@@ -1,5 +1,7 @@
 # Flow Atlas reference
 
+[Visual guide](https://nesc10.github.io/flow-atlas/design.html) · [中文图解](https://nesc10.github.io/flow-atlas/design.html#zh)
+
 ## Local JSON API
 
 Start the server with `npm start`. Open the [API index](http://127.0.0.1:8732/api/v1) for example requests. In the app, click the date and choose **View JSON** for the current layer, industry supply chain or time window. The API runs on loopback and supports GET and HEAD. It needs no brokerage credentials.

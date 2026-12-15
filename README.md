@@ -1,6 +1,6 @@
 # Flow Atlas · [Try the interactive demo](https://nesc10.github.io/flow-atlas/)
 
-No installation required. The demo uses simulated ETF flows and published industry relationships.
+No installation required. The demo uses simulated ETF flows and published industry relationships. [Visual guide](https://nesc10.github.io/flow-atlas/design.html) · [中文图解](https://nesc10.github.io/flow-atlas/design.html#zh)
 
 Explore estimated ETF inflows and outflows across the S&P 500, then trace an industry’s suppliers and buyers. The map covers **11 sectors, 128 sub-industries and 500 companies**.
 
@@ -21,11 +21,11 @@ npm run build
 npm start
 ```
 
-Open [127.0.0.1:8732](http://127.0.0.1:8732/). The refresh step downloads data for 27 ETFs.
+Open [127.0.0.1:8732](http://127.0.0.1:8732/). The first refresh downloads data for 27 ETFs. Keep the server running for [automatic updates](docs/guide.md#refresh-and-rebuild), even with the browser closed.
 
 ## Try it
 
-1. Select **Materials → Steel** to see the funds and companies behind the estimate. Green means inflow, red means outflow and gray means no net change.
+1. Select **Materials → Steel** to see funds and companies. Green means inflow, red means outflow, solid gray means zero net flow and a dashed ring means no data.
 2. Switch to **Supply chain** and click a blue line to see the input cost as a share of the buyer’s output.
 3. Press `/` to search by ticker or industry. Compare **1D** and **5D** in the demo. Locally, choose **Last close** if **24h** is empty.
 
