@@ -1,7 +1,7 @@
 import { issuers, sectorOf, type Estimate } from './flows.ts';
 import { icon } from './icons.ts';
 import { breakdown, caption, neighbors, shortSector, sources, type Edge } from './network.ts';
-import { color, escape as esc, format } from './text.ts';
+import { color, escape as esc, flowLabel, format } from './text.ts';
 
 const $=(id:string)=>document.getElementById(id)!;
 const percent=(n:number)=>n<.0001?'<0.01%':(100*n).toFixed(2)+'%';
@@ -70,13 +70,14 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
     }
     if(!supply){
       heading(left,focus?'Funds':'ETF flows');
-      if(!bins.length)button('history','history','empty',left,h/2,'No close in 24h<span>Last close</span>','Show last close');
+      if(!state.included.length)button('history','history','empty',left,h/2,'No close in 24h<span>Last close</span>','Show last close');
+      else if(!bins.length)nodes.push(`<div class="empty" style="${pos(left,h/2)}">No matching ETF</div>`);
     }
     const ys=bins.map((bin,i)=>{
       const y=center(i,bins.length,h)-12;
       const symbol=focus?esc(bin.id):icon(bin.id);
       const sub=focus?'':`<em>${bin.id}</em>`;
-      const count=focus?'':`<small>${bin.funds.size} ETFs</small>`;
+      const count=focus?'':`<small>${bin.funds.size} ${bin.funds.size===1?'ETF':'ETFs'}</small>`;
       button(bin.id,'bucket','hub '+color(bin.total),left,y,
         `<i>${symbol}</i><span>${sub}${amount(bin.total)}${count}</span>`,bin.id+' · '+format(bin.total));
       return y;
@@ -93,8 +94,9 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
         const y=center(i,rows.length,h),v=value(id);
         const label=focus?caption(id):shortSector[id]??id;
         const sym=focus?'':icon(id);
+        const status=v===0&&w<590?'Unchanged':flowLabel(v);
         button(id,'open',`branch ${focus?'industry':''} ${color(v)}`,middle,y,
-          `<i>${sym}</i><span><em>${esc(label)}</em>${amount(v)}</span><b></b>`,id+' · '+format(v),`width:${end-middle}px`);
+          `<i>${sym}</i><span><em>${esc(label)}</em><strong>${status}</strong></span><b></b>`,id+' · '+flowLabel(v),`width:${end-middle}px`);
         bins.forEach((bin,k)=>{
           const flow=bin.amounts.get(id);
           if(flow!==undefined)wire(bin.id,id,left,ys[k],middle,y,flow,bin.id+' · '+id+' · '+format(flow));
@@ -105,14 +107,16 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
         const tie=children.every(c=>!value(c.id));
         children.forEach((child,j)=>{
           const n=value(child.id),x=start+j%slots*gap,cy=y+(Math.floor(j/slots)-(levels-1)/2)*(narrow?10:13);
-          const radius=(narrow?5.5:7.5)+Math.min(3,Math.sqrt(Math.abs(n??0)/1e7));
-          const title=child.name+' · '+format(n);
-          button(child.id,'open',`dot ${color(n)} ${!j&&!tie?'lead':''}`,x,cy,'',title,`--diameter:${radius}px`);
+          const diameter=(narrow?6:8)+Math.min(3,Math.sqrt(Math.abs(n??0)/1e7));
+          const title=child.name+' · '+flowLabel(n);
+          button(child.id,'open',`dot ${color(n)}`,x,cy,'',title,`--diameter:${diameter}px`);
           wire(id,child.id,end,y,x,cy,n,title,undefined,true);
           if(!j&&!small){
-            const name=tie?'No leader':caption(child.name);
+            const zeros=children.filter(c=>value(c.id)===0).length;
+            const summary=zeros===0?'No data':zeros===children.length?zeros+' unchanged':zeros+' of '+children.length+' unchanged';
+            const name=tie?summary:caption(child.name);
             button(tie?id:child.id,'open','leader '+color(n),lead,y,
-              `<em>${esc(name)}</em>${tie?'':amount(n)}`,tie?id+' · No leader':'Leading · '+title,`width:${w-lead-7}px`);
+              `<em>${esc(name)}</em>${tie?'':amount(n)}`,tie?id+' · '+name:'Leading · '+title,`width:${w-lead-7}px`);
           }
         });
       });
@@ -123,14 +127,14 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
       heading(x,'Industry');
       heading(last,supply?'Buyers':'Companies',!supply);
       button(focus,'details','focus '+color(value(focus)),x,y,
-        `<i>${icon(sectorOf[focus])}</i><span><em>${esc(caption(focus))}</em>${amount(value(focus))}</span>`,focus+' · '+format(value(focus)));
+        `<i>${icon(sectorOf[focus])}</i><span><em>${esc(caption(focus))}</em><strong>${flowLabel(value(focus))}</strong></span>`,focus+' · '+flowLabel(value(focus)));
       bins.forEach((bin,i)=>wire(bin.id,focus,left,ys[i],x,y,bin.total,bin.id+' · '+format(bin.total)));
       if(!supply){
         stocks.sort((a,b)=>Math.abs(value(b.cik)??0)-Math.abs(value(a.cik)??0));
         stocks.forEach((c,i)=>{
           const cy=center(i,stocks.length,h),v=value(c.cik),ticker=c.tickers.join(' / ');
           button(c.cik,'details','stock '+color(v),last,cy,
-            `<i></i><span><em>${esc(ticker)}</em><small>${esc(c.name)}</small></span>${amount(v)}`,ticker+' · '+c.name+' · '+format(v),`width:${w-last-12}px`);
+            `<i></i><span><em>${esc(ticker)}</em><small>${esc(c.name)}</small></span>${amount(v)}`,ticker+' · '+c.name+' · '+flowLabel(v),`width:${w-last-12}px`);
           wire(focus,c.cik,x,y,last,cy,v,c.name+' · '+format(v));
         });
       }else{
@@ -141,7 +145,7 @@ export function scene(select:(id:string,action:string)=>void,inspect:(edge:Edge)
             const py=center(i,side.length,h)-15,id=upstream?e.a:e.b,v=value(id);
             const ratio=percent(e.record.coefficient);
             button(id,'open','peer '+color(v),px,py,
-              `<i></i><span><em>${esc(caption(id))}</em>${amount(v)}</span>`,id+' · '+format(v));
+              `<i></i><span><em>${esc(caption(id))}</em>${amount(v)}</span>`,id+' · '+flowLabel(v));
             wire(e.a,e.b,upstream?px:x,upstream?py:y,upstream?x:px,upstream?y:py,undefined,
               e.a+' → '+e.b+' · '+ratio,e);
             if(!narrow)button(String(lines.length-1),'weight','weight',(x+px)/2,(y+py)/2,esc(ratio),ratio+' of buyer output');
