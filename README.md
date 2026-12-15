@@ -1,6 +1,6 @@
 # Flow Atlas · [Try the interactive demo](https://nesc10.github.io/flow-atlas/)
 
-No installation required. The demo uses simulated ETF flows and published industry relationships. [Visual guide](https://nesc10.github.io/flow-atlas/design.html) · [中文图解](https://nesc10.github.io/flow-atlas/design.html#zh)
+No installation required. The demo uses simulated ETF flows and published industry relationships. [Visual guide](https://nesc10.github.io/flow-atlas/design.html)
 
 Explore estimated ETF inflows and outflows across the S&P 500, then trace an industry’s suppliers and buyers. The map covers **11 sectors, 128 sub-industries and 500 companies**.
 

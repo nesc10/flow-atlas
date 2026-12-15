@@ -1,6 +1,6 @@
 # Flow Atlas reference
 
-[Visual guide](https://nesc10.github.io/flow-atlas/design.html) · [中文图解](https://nesc10.github.io/flow-atlas/design.html#zh)
+[Visual guide](https://nesc10.github.io/flow-atlas/design.html)
 
 ## Local JSON API
 

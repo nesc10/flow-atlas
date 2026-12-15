@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flow Atlas · Visual guide / 图谱设计与数据说明</title>
+<title>Flow Atlas · Visual guide</title>
 <style>
 :root{color-scheme:dark;--bg:#0d131d;--surface:#121e2d;--rule:#2a3b4e;--ink:#eef4fb;--sub:#aec0d4;--green:#5ce0b4;--red:#ff91a0;--blue:#91c8ff;--gray:#bdc9db;--mono:ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}
 body{margin:auto;max-width:1010px;padding:0 clamp(16px,5vw,54px) 42px;color:var(--ink);background:var(--bg);font:15px/1.65 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
-body:target [lang=en],body:not(:target) [lang=zh]{display:none}
 header,footer,.line,.key,.switch{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header,footer{padding:18px 0;font-size:14px}
 header{border-bottom:1px solid var(--rule)}
@@ -76,47 +75,43 @@ footer{gap:8px 20px;font-size:13px}
 @media print{body{max-width:none;font-size:11pt;print-color-adjust:exact}section,figure,.example{break-inside:avoid}header a,.switch{display:none}}
 </style>
 </head>
-<body id="zh">
+<body>
 <header>
   <b><svg viewBox="0 0 32 28" width="29" height="26" fill="var(--bg)" stroke="var(--blue)" stroke-width="1.8" aria-hidden="true"><path d="M4 6 16 3 28 14 16 25 4 22 16 3M4 6 16 25M4 6 28 14 4 22"/><circle cx="4" cy="6" r="2.6"/><circle cx="4" cy="22" r="2.6"/><circle cx="16" cy="3" r="2.6"/><circle cx="16" cy="25" r="2.6"/><circle cx="28" cy="14" r="3"/></svg>Flow Atlas</b>
-  <a lang="en" href="#zh">中文</a><a lang="zh" href="#">English</a>
-  <a href="index.html"><span lang="en">Open map</span><span lang="zh">打开图谱</span> ↗</a>
+  <a href="index.html"><span>Open map</span> ↗</a>
 </header>
 <main>
-<h1 lang="en">How to read Flow Atlas</h1><h1 lang="zh">一张图看懂资金流与产业链</h1>
-<p lang="en">Follow ETF estimates from 11 sectors to 128 sub-industries and 500 companies. Then follow a product from its suppliers to its buyers. The two views share node colors, but their lines answer different questions.</p>
-<p lang="zh">从 11 个板块逐层展开到 128 个细分行业和 500 家公司，再沿产业链查看谁向谁供货。两种视图共用节点颜色，连线的含义各不相同。</p>
+<h1>How to read Flow Atlas</h1>
+<p>Follow ETF estimates from 11 sectors to 128 sub-industries and 500 companies. Then follow a product from its suppliers to its buyers. The two views share node colors, but their lines answer different questions.</p>
 <section>
 <span class="kicker">01 / REAL ESTATE</span>
-<h2 lang="en">Does gray mean zero or missing?</h2><h2 lang="zh">房地产的灰色是零，还是缺数据？</h2>
+<h2>Does gray mean zero or missing?</h2>
 <div class="example">
-  <div class="line"><b>Real Estate <span class="num" lang="en">· simulated</span><span class="num" lang="zh">· 模拟示例</span></b>
+  <div class="line"><b>Real Estate <span class="num">· simulated</span></b>
     <div class="switch" role="radiogroup" aria-label="Real Estate example">
       <label><input type="radio" name="window" id="one" checked>1D</label>
       <label><input type="radio" name="window" id="five">5D</label>
-      <label><input type="radio" name="window" id="none"><span lang="en">Missing</span><span lang="zh">缺数据</span></label>
+      <label><input type="radio" name="window" id="none"><span>Missing</span></label>
     </div>
   </div>
   <div aria-live="polite">
     <div class="result"><i></i><strong class="one">$0 · Unchanged</strong><strong class="five">−$114M · Outflow</strong><strong class="none">No data</strong>
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
-    <div class="one"><p lang="en">All 13 sub-industries have estimates. The fictional fund D07 held at 100 million shares over the last two closes. Zero net issuance says nothing about trading volume or price changes.</p><p lang="zh">13 个细分行业都有数据。模拟基金 D07 连续两次收盘的流通份额均为 1 亿份，所以单日净发行额为零。股价和成交量仍可能变化。</p></div>
-    <div class="five"><p lang="en">The five daily estimates add to a $114 million outflow. The last day contributes zero. These amounts describe the demo only.</p><p lang="zh">同一组模拟数据中，最近五个交易日合计净流出 1.14 亿美元，最后一天贡献为零。金额仅用于演示。</p></div>
-    <div class="none"><p lang="en">Example of an expired local 24h window. No eligible close means no estimate. The API returns <code>null</code>. Choose Last close to inspect the latest available day.</p><p lang="zh">这里演示本地 24 小时窗口过期的情况。窗口内没有有效收盘记录，API 返回 <code>null</code>。切到 Last close 可查看最近一次收盘。</p></div>
+    <div class="one"><p>All 13 sub-industries have estimates. The fictional fund D07 held at 100 million shares over the last two closes. Zero net issuance says nothing about trading volume or price changes.</p></div>
+    <div class="five"><p>The five daily estimates add to a $114 million outflow. The last day contributes zero. These amounts describe the demo only.</p></div>
+    <div class="none"><p>Example of an expired local 24h window. No eligible close means no estimate. The API returns <code>null</code>. Choose Last close to inspect the latest available day.</p></div>
   </div>
 </div>
-<div class="key"><span><i class="in"></i><b lang="en">Inflow</b><b lang="zh">净流入</b></span><span><i class="out"></i><b lang="en">Outflow</b><b lang="zh">净流出</b></span><span><i class="flat"></i><b lang="en">Zero net flow</b><b lang="zh">有数据，净额为零</b></span><span><i class="hollow"></i><b lang="en">No data</b><b lang="zh">无有效估算</b></span></div>
-<p lang="en">A filled dot has an estimate. A hollow dashed ring has none, including when no holding matches. Larger dots indicate larger absolute amounts. The last column shows the largest absolute mover.</p>
-<p lang="zh">实心点表示有估算值，空心虚线圈表示缺少收盘记录或匹配持仓。点越大，净额绝对值越大。最右列列出每行净额绝对值最大的行业或公司。</p>
+<div class="key"><span><i class="in"></i><b>Inflow</b></span><span><i class="out"></i><b>Outflow</b></span><span><i class="flat"></i><b>Zero net flow</b></span><span><i class="hollow"></i><b>No data</b></span></div>
+<p>A filled dot has an estimate. A hollow dashed ring has none, including when no holding matches. Larger dots indicate larger absolute amounts. The last column shows the largest absolute mover.</p>
 </section>
 <section>
 <span class="kicker">02 / ETF FLOWS</span>
-<h2 lang="en">Which funds contribute to Steel?</h2><h2 lang="zh">钢铁行业的资金估算从哪里来？</h2>
-<p lang="en">Open Materials → Steel. The left side shows contributions from each fund. The right side splits the same amount across companies. Count it once.</p>
-<p lang="zh">点开 Materials → Steel。左侧是各基金对钢铁行业的贡献，右侧将同一笔净额分配到公司。左右两侧不能重复相加。</p>
+<h2>Which funds contribute to Steel?</h2>
+<p>Open Materials → Steel. The left side shows contributions from each fund. The right side splits the same amount across companies. Count it once.</p>
 <figure>
-  <div class="line"><b>Materials › Steel</b><span class="num" lang="en">1D · simulated USD</span><span class="num" lang="zh">1D · 模拟金额（美元）</span></div>
+  <div class="line"><b>Materials › Steel</b><span class="num">1D · simulated USD</span></div>
   <div class="network">
     <div class="pair"><div>D12<span class="num in">+$124.00M</span></div><div>D05<span class="num in">+$2.84M</span></div></div>
     <svg class="wires in" viewBox="0 0 100 76" preserveAspectRatio="none" aria-hidden="true"><path d="M3 5C53 5 48 38 97 38 M3 71C53 71 48 38 97 38"/></svg>
@@ -124,45 +119,39 @@ footer{gap:8px 20px;font-size:13px}
     <svg class="wires in" viewBox="0 0 100 76" preserveAspectRatio="none" aria-hidden="true"><path d="M3 38C53 38 48 5 97 5 M3 38C53 38 48 71 97 71"/></svg>
     <div class="pair"><div>STLD<span class="num in">+$112.00M</span></div><div>NUE<span class="num in">+$14.84M</span></div></div>
   </div>
-  <figcaption lang="en">Daily estimate = change in ETF shares outstanding × closing NAV per share × matched portfolio weight. Sum across funds. Green pulses move toward holdings, red pulses toward funds.</figcaption>
-  <figcaption lang="zh">每日估算 = ETF 流通份额变化 × 当日收盘单位净值 × 匹配持仓权重，再跨基金求和。绿线脉冲朝向持仓，红线脉冲朝向基金。</figcaption>
+  <figcaption>Daily estimate = change in ETF shares outstanding × closing NAV per share × matched portfolio weight. Sum across funds. Green pulses move toward holdings, red pulses toward funds.</figcaption>
 </figure>
-<p lang="en">Stock price returns and trading volume do not enter this calculation. The estimate cannot identify investors or trace individual trades.</p>
-<p lang="zh">计算不使用个股涨跌幅或成交量。它只能估算 ETF 申赎对应的持仓敞口，无法识别投资者或追踪逐笔成交。</p>
+<p>Stock price returns and trading volume do not enter this calculation. The estimate cannot identify investors or trace individual trades.</p>
 </section>
 <section>
 <span class="kicker">03 / SUPPLY CHAIN</span>
-<h2 lang="en">Who supplies steelmakers, and who buys steel?</h2><h2 lang="zh">谁给钢厂供货，钢材又卖给谁？</h2>
+<h2>Who supplies steelmakers, and who buys steel?</h2>
 <figure>
   <div class="line"><b>Supply chain</b><span class="num">BEA · 2017</span></div>
   <div class="network">
-    <div><b lang="en">Electric utilities</b><b lang="zh">电力供应</b><span class="num out">−$91.72M</span></div>
+    <div><b>Electric utilities</b><span class="num out">−$91.72M</span></div>
     <div class="ratio">2.44%</div>
     <div class="node"><b>Steel</b><span class="num in">+$126.84M</span></div>
     <div class="ratio">12.27%</div>
-    <div><b lang="en">Farm machinery</b><b lang="zh">农业机械</b><span class="num in">+$2.90M</span></div>
+    <div><b>Farm machinery</b><span class="num in">+$2.90M</span></div>
   </div>
-  <figcaption lang="en">Blue arrows point from supplier to buyer. In 2017, farm machinery used $3,076M of steel inputs against $25,067M of output. That is 12.27%. Colored dollar amounts still show simulated 1D ETF estimates.</figcaption>
-  <figcaption lang="zh">蓝线从供应商指向采购方。2017 年农业机械行业使用的钢铁投入为 30.76 亿美元，行业总产出为 250.67 亿美元，所以连线权重为 12.27%。节点金额仍为模拟的单日 ETF 估算。</figcaption>
+  <figcaption>Blue arrows point from supplier to buyer. In 2017, farm machinery used $3,076M of steel inputs against $25,067M of output. That is 12.27%. Colored dollar amounts still show simulated 1D ETF estimates.</figcaption>
 </figure>
-<p lang="en">Select a blue line for the underlying record. The map shows up to five suppliers and five buyers for a mapped activity. National production ratios cannot establish company contracts or cash transfers.</p>
-<p lang="zh">点击蓝线可查看计算依据。图中为匹配到生产活动的行业各选最多五个上游和五个下游。全美行业平均比例无法证明具体公司之间存在合同或资金转移。</p>
+<p>Select a blue line for the underlying record. The map shows up to five suppliers and five buyers for a mapped activity. National production ratios cannot establish company contracts or cash transfers.</p>
 </section>
 <section>
 <span class="kicker">04 / DATA</span>
-<h2 lang="en">What updates automatically?</h2><h2 lang="zh">哪些数据会自动更新？</h2>
-<p lang="en">The public demo uses 19 fictional funds with fixed examples. The local version reads 27 State Street ETFs. After initial setup, leave <code>npm start</code> running. The browser can be closed.</p>
-<p lang="zh">在线 Demo 使用 19 只模拟基金的固定样本。本地版采集 27 只 State Street ETF。首次完成安装和采集后，保持 <code>npm start</code> 运行即可，浏览器可以关闭。</p>
+<h2>What updates automatically?</h2>
+<p>The public demo uses 19 fictional funds with fixed examples. The local version reads 27 State Street ETFs. After initial setup, leave <code>npm start</code> running. The browser can be closed.</p>
 <div class="steps">
-  <div><b lang="en">Collect · 27 ETFs</b><b lang="zh">采集 · 27 只 ETF</b><p lang="en">Check for a newer close every 30 minutes once the saved close is 19 hours old. Download NAV history and daily holdings.</p><p lang="zh">距已保存的收盘时间满 19 小时后，每 30 分钟检查新交易日。发现新日期后，下载净值、流通份额与持仓文件。</p></div>
-  <div><b lang="en">Verify · 6 closes</b><b lang="zh">校验 · 6 次收盘</b><p lang="en">Align all six dates across funds. Check weights and share changes. Keep the last complete snapshot if a file fails.</p><p lang="zh">核对全部基金的六个交易日、持仓权重与份额变化。若有缺项或异常，保留上一份完整快照。</p></div>
-  <div><b lang="en">Serve · local API</b><b lang="zh">展示 · 本地 API</b><p lang="en">The API reads the verified snapshot. An open map checks it every minute. An expired close leaves the 24h window empty.</p><p lang="zh">本地 API 读取通过校验的快照。打开的图谱每分钟查询一次。收盘记录过期后，24h 窗口不会沿用旧值。</p></div>
+  <div><b>Collect · 27 ETFs</b><p>Check for a newer close every 30 minutes once the saved close is 19 hours old. Download NAV history and daily holdings.</p></div>
+  <div><b>Verify · 6 closes</b><p>Align all six dates across funds. Check weights and share changes. Keep the last complete snapshot if a file fails.</p></div>
+  <div><b>Serve · local API</b><p>The API reads the verified snapshot. An open map checks it every minute. An expired close leaves the 24h window empty.</p></div>
 </div>
-<p lang="en">24h includes only a US close within the past 24 hours. 5D adds five daily changes using each day's NAV and the latest matched weights. Last close uses the latest saved session regardless of age.</p>
-<p lang="zh">24h 只纳入过去 24 小时内的美股收盘记录。5D 按每日净值计算五个交易日的变化，统一使用最近匹配的持仓权重。Last close 可查看已保存的最近一次收盘。</p>
-<details open><summary><span lang="en">What stays fixed?</span><span lang="zh">哪些数据仍需手动维护？</span></summary>
-<p lang="en">The S&amp;P 500 membership snapshot was checked against SPY on 11 Dec 2026. Membership, industry mappings and the 2017 BEA use table require separate review. The ETF refresh leaves them untouched.</p>
-<p lang="zh">成分股清单于 2026 年 12 月 11 日对照 SPY 持仓核验。成分股、行业映射与 2017 年 BEA 使用表需要另行复核，日常 ETF 更新不会改动它们。</p></details>
+<p>24h includes only a US close within the past 24 hours. 5D adds five daily changes using each day's NAV and the latest matched weights. Last close uses the latest saved session regardless of age.</p>
+<details open><summary><span>What stays fixed?</span></summary>
+<p>The S&amp;P 500 membership snapshot was checked against SPY on 11 Dec 2026. Membership, industry mappings and the 2017 BEA use table require separate review. The ETF refresh leaves them untouched.</p>
+</details>
 </section>
 </main>
 <footer>
