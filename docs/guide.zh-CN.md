@@ -47,7 +47,7 @@ curl 'http://127.0.0.1:8732/api/v1/supply?industry=Steel&window=5d'
 
 ## 更新机制
 
-[GitHub Actions](../.github/workflows/pages.yml) 按纽约当地时间运行，自动适应夏令时。工作日 16:07 和 20:07 检查收盘数据，提前收盘日增加 13:07 检查。周一至周六 01:56、02:56 检查夜间发布的净值与份额，09:26、11:26 再检查持仓。[GitHub 可能延迟执行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)，实际更新取决于文件何时到齐。
+[GitHub Actions](../.github/workflows/pages.yml) 按纽约当地时间每周定时检查 11 次，自动适应夏令时。周二至周六 02:07 检查净值与份额，周一至周六 09:37 核对持仓并补查缺失数据。周一上午保留一次检查，用于补齐上周五延迟发布的数据。错过检查的文件等到下一次再处理，[GitHub 也可能延迟执行](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。
 
 以 2026 年 12 月 14 日收盘为例，27 只 ETF 的[净值与份额文件](https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/navhist-us-en-xph.xlsx)最后修改时间落在次日 01:31 至 01:52，[持仓文件](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-xlb.xlsx)落在 06:11 至 09:21。这是单批文件的观察结果，无法据此确定首次公开时间。
 

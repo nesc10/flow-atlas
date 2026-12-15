@@ -8,7 +8,7 @@ Explore estimated ETF flows across the S&P 500. Follow a sector down to individu
 
 **[Try the interactive demo](https://nesc10.github.io/flow-atlas/)** · No installation required.
 
-GitHub Actions checks 27 ETFs after the US close and again overnight and the next morning. **1D** shows the latest verified close and **5D** covers five trading sessions. **Prelim** means some portfolio weights are from the previous session. Select the date for sources.
+GitHub Actions checks 27 ETFs [the morning after each close](docs/guide.md#refresh-and-rebuild). **1D** shows the latest verified close and **5D** covers five trading sessions. **Prelim** means some portfolio weights are from the previous session. Select the date for sources.
 
 | ETF flows | Steel supply chain |
 | :---: | :---: |

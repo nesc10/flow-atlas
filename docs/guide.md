@@ -43,7 +43,7 @@ Each cloud build checks the [current S&P 500 list](https://en.wikipedia.org/wiki
 
 ## Refresh and rebuild
 
-[GitHub Actions](../.github/workflows/pages.yml) uses New York time, including daylight saving time. It checks at 16:07 and 20:07 on weekdays, with a 13:07 check for early closes. Overnight and morning checks run at 01:56, 02:56, 09:26 and 11:26 Monday through Saturday. These are scheduled checks, not guaranteed release times. [GitHub may delay runs or pause them after 60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+[GitHub Actions](../.github/workflows/pages.yml) schedules 11 checks per week in New York time. At 02:07 Tuesday through Saturday it checks NAV and shares. At 09:37 Monday through Saturday it checks holdings and retries any missing data. Monday covers late Friday releases. Late files wait for the next check. [GitHub may delay runs or pause them after 60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
 For the December 14, 2026 close, the 27 [NAV and share files](https://www.ssga.com/us/en/individual/library-content/products/fund-data/etfs/us/navhist-us-en-xph.xlsx) had last-modified times between 01:31 and 01:52 the next morning. [Holdings files](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-xlb.xlsx) ranged from 06:11 to 09:21. This sample informed the schedule. File modification times cannot establish when a file first became available.
 
